@@ -104,6 +104,56 @@ def nc_friendly(exc):
         return 'The official AION 2 site returned HTTP %d.'%exc.code
     if isinstance(exc,URLError): return 'Cannot reach the official AION 2 site: %s'%exc.reason
     return str(exc)
+# --- Questlog prices (read-only relay) ---------------------------------------------------------
+QL_IDS={63,73}|set(range(1301,1324))|set(range(2301,2324))
+QL_TTL=120
+_ql_cache={}
+def ql_hdr(): return {'Accept':'application/json','User-Agent':'AION2LocalPlanner/14 (personal price viewer)','Referer':'https://questlog.gg/aion-2/en/auction-house'}
+def ql_target(query):
+    p=parse_qs(query,keep_blank_values=True)
+    if set(p)!={'serverId'} or len(p['serverId'])!=1 or not re.fullmatch(r'\d{1,4}',p['serverId'][0]) or int(p['serverId'][0]) not in QL_IDS: raise ValueError('Invalid server')
+    return int(p['serverId'][0])
+def ql_friendly(exc):
+    if isinstance(exc,HTTPError): return 'Questlog returned HTTP %d. If this keeps happening, the endpoint may have changed or is limiting requests.'%exc.code
+    if isinstance(exc,URLError): return 'Cannot reach Questlog: %s'%exc.reason
+    return 'Questlog: %s'%exc
+def ql_get(url):
+    req=Request(url,headers=ql_hdr())
+    with opener.open(req,timeout=25) as response: raw=response.read(6_000_001)
+    if len(raw)>6_000_000: raise ValueError('Response too large')
+    data=json.loads(raw)
+    try: rows=data['result']['data']
+    except (KeyError,TypeError): rows=None
+    if not isinstance(rows,list): raise ValueError('Unexpected response')
+    return data
+def ql_serve(h,query):
+    try: sid=ql_target(query)
+    except (ValueError,TypeError): h.send_error(400);return
+    try:
+        now=time.monotonic(); hit=_ql_cache.get(sid)
+        if hit and now-hit[0]<QL_TTL: body=hit[1]
+        else:
+            url='https://questlog.gg/aion-2/api/trpc/auctionHouse.getListings?'+urlencode({'input':json.dumps({'serverId':sid},separators=(',',':'))})
+            body=json.dumps(ql_get(url)).encode(); _ql_cache[sid]=(now,body)
+        h.reply(200,body,'application/json')
+    except Exception as exc: h.reply(502,json.dumps({'error':ql_friendly(exc)}).encode(),'application/json')
+# --- Questlog item catalog (read-only relay) ---------------------------------------------------
+QL_ITEMS_TTL=3600
+_ql_items=[0.0,None]
+def ql_items_err(exc):
+    if isinstance(exc,HTTPError): return 'Questlog (item list) returned HTTP %d. The endpoint may have changed or is limiting requests.'%exc.code
+    if isinstance(exc,URLError): return 'Cannot reach Questlog: %s'%exc.reason
+    return 'Questlog: %s'%exc
+def ql_items_serve(h,query):
+    if query: h.send_error(400);return
+    try:
+        now=time.monotonic()
+        if _ql_items[1] is not None and now-_ql_items[0]<QL_ITEMS_TTL: body=_ql_items[1]
+        else:
+            url='https://questlog.gg/aion-2/api/trpc/auctionHouse.getItems?'+urlencode({'input':json.dumps({'language':'en'},separators=(',',':'))})
+            body=json.dumps(ql_get(url)).encode(); _ql_items[0]=now; _ql_items[1]=body
+        h.reply(200,body,'application/json')
+    except Exception as exc: h.reply(502,json.dumps({'error':ql_items_err(exc)}).encode(),'application/json')
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def host_ok(self):
@@ -133,7 +183,9 @@ class Handler(BaseHTTPRequestHandler):
             try: kind,upstream=char_target(route.path,route.query)
             except (ValueError,TypeError): self.send_error(400);return
             self.relay_character(kind,upstream);return
-        if route.path not in ('/api/items','/api/crafts'): self.send_error(404);return
+        if route.path=='/api/questlog': ql_serve(self,route.query);return
+        if route.path=='/api/questlog/items': ql_items_serve(self,route.query);return
+        self.send_error(404);return
         try: upstream=(items_target if route.path=='/api/items' else crafts_target)(route.query)
         except (ValueError,TypeError): self.send_error(400);return
         self.relay(upstream,'items' if route.path=='/api/items' else 'targets')
