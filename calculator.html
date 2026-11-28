@@ -1356,7 +1356,7 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
   function compute() {
     const c = state.char, u = ui();
     if (!c || !c.equipment) return null;
-    const stoneKina = (+u.stone || 0) / 10000;
+    const stoneKina = (window.__qlStonePrice ? window.__qlStonePrice(u) : (+u.stone || 0)) / 10000;
     const mp = marketAmpPrice(), ampPrice = (+u.amp > 0) ? +u.amp : (mp ? mp.price : null);
     const s0 = dmgSheet(), base = dmgModel(s0);
     const fi = fodderInfo();
@@ -1563,7 +1563,7 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
     if (!r) { out.innerHTML = '<p class="muted">This character has no equipment data.</p>'; return; }
     const u = ui();
     ctl.innerHTML = '<div class="u-panel">' +
-      '<label>Price of 10,000 Enhance Stones (Kina)<input id="upstone" type="number" min="0" step="1000" value="' + (+u.stone || 0) + '"></label>' +
+      '<label>Price of 10,000 Enhance Stones (Kina)<input id="upstone" type="number" min="0" step="1000" placeholder="' + (window.__qlWing && window.__qlWing() ? NF(window.__qlWing().price) + ' (cheapest Sealed Wing)' : 'enter a price') + '" value="' + (+u.stone > 0 ? +u.stone : '') + '">' + (window.__qlStoneNote ? window.__qlStoneNote(u) : '') + '</label>' +
       '<label>Amplify Stone price (Kina)<input id="upamp" type="number" min="0" step="1000" placeholder="' + (r.ampPrice != null && !(+u.amp > 0) ? NF(r.ampPrice) + ' (market)' : 'market') + '" value="' + (+u.amp > 0 ? +u.amp : '') + '"></label>' +
       '<div class="u-s">' + (window.__qlAmpNote ? window.__qlAmpNote(r, u) : '') + 'Fodder per reroll: <b>' + (r.fodder != null ? NF(r.fodder) + ' Kina' : '<span class="warn">not set</span>') + '</b>' + (window.__qlFodderNote ? window.__qlFodderNote() : '') + '<br>Sync Stones in stock: <b>' + NF(r.syncStones) + '</b><br><span class="muted">set both in Soulbind Odds, Reroll cost</span></div>' +
       '<div><button type="button" class="u-btn" id="upfetch">Fetch market prices</button> <button type="button" class="u-btn" id="uprecalc">Recalculate</button><div id="upmsg" class="u-s"></div></div></div>' +
@@ -2972,6 +2972,29 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
   const sel = document.getElementById('server'); if (sel) sel.addEventListener('change', () => { if (cpanel && !cpanel.hidden) window.renderCook(); });
   if (window.__stagesFixed) try { render(); } catch (e) { }
   if (cpanel && !cpanel.hidden) window.renderCook();
+})();
+
+</script>
+<script>
+
+/*stones-v1*/
+(function () {
+  if (window.__stonesV1) return;
+  if (typeof state === 'undefined' || typeof cache !== 'function') { console.error('Stones patch NOT applied: base calculator not found'); window.__stonesV1 = 'missing'; return; }
+  window.__stonesV1 = 1;
+  const WINGS = ['Sealed Black Fragment Wings', 'Sealed Blue Wave Wings', 'Sealed Ancient Aullaeu Wings', 'Sealed Forest Spirit Wings', 'Sealed Kromede Wings', 'Sealed Dark Veil Wings', 'Sealed Abyssal Waves Wings'];
+  window.__qlWing = function () {
+    let best = null; const c = cache();
+    for (const n of WINGS) { const e = c[n]; if (e && valid(e.price) && +e.price > 0 && (!best || +e.price < best.price)) best = { name: n, price: +e.price, src: e.src || '' }; }
+    return best;
+  };
+  window.__qlStonePrice = u => +u.stone > 0 ? +u.stone : (window.__qlWing() ? window.__qlWing().price : 0);
+  window.__qlStoneNote = function (u) {
+    if (+u.stone > 0) return '<span class="u-s" style="display:block">Your price.</span>';
+    const w = window.__qlWing();
+    if (!w) return '<span class="u-s warn" style="display:block">No Sealed Wing prices yet. Click Fetch market prices, or type a price.</span>';
+    return '<span class="u-s" style="display:block">From the cheapest Sealed Wing (' + esc(w.name) + (w.src ? ', ' + esc(w.src) : '') + '): one wing morphs into 10,000 Enhance Stones. Morphs are capped at 20 per server per week.</span>';
+  };
 })();
 
 </script>
