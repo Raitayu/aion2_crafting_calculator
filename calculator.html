@@ -1475,7 +1475,7 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
 #pUpg .u-chart{background:linear-gradient(180deg,#141d2a,#101925);border:1px solid #344155;border-radius:14px;padding:10px 14px;margin:12px 0}
 #pUpg table.u{border-collapse:separate;border-spacing:0 7px;width:100%}
 #pUpg table.u th{position:sticky;top:0;background:#1b2431;color:#aab6c9;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;text-align:right}
-#pUpg table.u th:nth-child(2),#pUpg table.u th:nth-child(3){text-align:left}
+#pUpg table.u th:nth-child(2),#pUpg table.u th:nth-child(3){text-align:left}#pUpg th[data-upsort]{cursor:pointer;user-select:none}#pUpg th[data-upsort]:hover{color:#e8c577}
 #pUpg table.u td{background:#141d2a;padding:9px 10px;border:0;text-align:right;vertical-align:middle}
 #pUpg table.u tr.u-row:hover td{background:#1d2a3d}
 #pUpg table.u td:first-child{border-radius:10px 0 0 10px;text-align:center;width:44px}
@@ -1527,6 +1527,7 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
   }
   async function onClick(e) {
     const t = e.target;
+    { const th = t.closest && t.closest('th[data-upsort]'); if (th && window.__upSortClick) { window.__upSortClick(th, ui()); save(); render(); return; } }
     if (t.id === 'uprecalc') { rerollCache = { sig: '', res: null }; render(); }
     if (t.id === 'uptoggle') { ui().showAll = !ui().showAll; save(); render(); }
     if (t.id === 'upfetch') {
@@ -1574,7 +1575,7 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
       const ranked = all.filter(x => x.ratio != null && isFinite(x.ratio)).sort((a, b) => a.ratio - b.ratio);
       const unranked = all.filter(x => !(x.ratio != null && isFinite(x.ratio)));
       let rc = 0, rg = 0; ranked.forEach(x => { rc += x.total; rg += x.gain; x.runCost = rc; x.runGain = rg; });
-      const LIM = 40, showAll = !!u.showAll, shown = showAll ? ranked : ranked.slice(0, LIM);
+      const LIM = 40, showAll = !!u.showAll, sorted = window.__upSort ? window.__upSort(ranked, u) : ranked, shown = showAll ? sorted : sorted.slice(0, LIM);
       const maxGain = Math.max(1e-9, ...ranked.map(x => x.gain)), lo = ranked.length ? Math.max(1, ranked[0].ratio) : 1, hi = ranked.length ? Math.max(lo * 1.01, ranked[ranked.length - 1].ratio) : 2;
       const top10 = ranked.slice(0, 10), t10c = top10.reduce((a, x) => a + x.total, 0), t10g = top10.reduce((a, x) => a + x.gain, 0);
       const best = ranked[0], cheapest = ranked.slice().sort((a, b) => a.total - b.total)[0];
@@ -1588,7 +1589,7 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
         const gc = GCOL[x.grade] || '#e5eaf2', cls = x.kind === 'reroll' ? 'rer' : (x.tag === 'Amplify' ? 'amp' : x.tag === 'Enhance' ? 'enh' : 'both');
         const w = Math.round(12 + 88 * (1 - (Math.log(x.ratio) - Math.log(lo)) / Math.max(1e-9, Math.log(hi) - Math.log(lo))));
         const stones = x.kind === 'reroll' ? (x.fodderPieces != null ? NF(x.fodderPieces) + ' fodder' + (x.syncUsed ? ' · ' + NF(x.syncUsed) + ' Sync Stones free' : '') : '') : [x.enh ? NF(x.enh) + ' Enhance Stones' : '', x.amp ? NF(x.amp) + ' Amplify Stones' : ''].filter(Boolean).join(' · ');
-        return '<tr class="u-row' + (i === 0 ? ' u-top1' : '') + '"><td><span class="u-rank">' + (i + 1) + '</span></td>' +
+        return '<tr class="u-row' + ((x.rk || i + 1) === 1 ? ' u-top1' : '') + '"><td><span class="u-rank">' + (x.rk || i + 1) + '</span></td>' +
           '<td class="l"><div class="u-name" style="color:' + gc + '">' + esc(x.name) + '</div><div class="u-sub"><span class="u-slot">' + esc(x.slot) + '</span>' + (x.ilvl ? 'item level ' + x.ilvl : '') + '</div></td>' +
           '<td class="l"><span class="chip ' + cls + '">' + esc(x.tag) + '</span>' + (x.est ? ' <span class="u-est" title="Item level or grade cost curve is estimated">~</span>' : '') + '<div>' + esc(x.action) + '</div></td>' +
           '<td>' + (Math.round(x.att * 10) / 10) + '</td>' +
@@ -1597,7 +1598,7 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
           '<td><b title="' + NF(x.ratio) + ' Kina per 1%">' + SH(x.ratio) + '</b><div class="u-bar c"><i style="width:' + w + '%"></i></div></td>' +
           '<td><span title="' + NF(x.runCost) + '">' + SH(x.runCost) + '</span><div class="u-sub">+' + gainF(x.runGain) + '</div></td></tr>';
       };
-      h += '<h3 class="u-h">Damage upgrades, best value first</h3><div class="scroll"><table class="u"><thead><tr><th>#</th><th>Item</th><th>Upgrade</th><th>Avg tries</th><th>Cost</th><th>Damage gain</th><th>Kina per 1%</th><th>Running total</th></tr></thead><tbody>' +
+      h += '<h3 class="u-h">Damage upgrades, best value first</h3><div class="scroll"><table class="u"><thead><tr>' + (window.__upHead ? window.__upHead(u) : '<th>#</th><th>Item</th><th>Upgrade</th><th>Avg tries</th><th>Cost</th><th>Damage gain</th><th>Kina per 1%</th><th>Running total</th>') + '</tr></thead><tbody>' +
         shown.map((x, i) => row(x, i)).join('') + (ranked.length ? '' : '<tr><td colspan="8" class="muted">Nothing to rank yet.</td></tr>') + '</tbody></table></div>' +
         (ranked.length > LIM ? '<p><button type="button" class="u-btn" id="uptoggle">' + (showAll ? 'Show only the first ' + LIM : 'Show all ' + ranked.length + ' rows') + '</button></p>' : '') +
         (busy ? '<p class="u-s">Calculating soulbind reroll costs… ' + busy + '</p>' : '') +
@@ -3106,6 +3107,132 @@ window.dmgHtml=function(){let h=oH();if(h&&!window.__dmgWarm)h=h.replace('No equ
   }
   attach('otable'); if (!attach('obound')) setTimeout(() => attach('obound'), 600);
   const os = document.getElementById('osort'); if (os) os.addEventListener('change', () => { delete S().otable; save(); if (typeof renderOwned === 'function') renderOwned(); });
+})();
+
+</script>
+<script>
+
+/*combat-buffs-v3*/
+(function () {
+  if (window.__combatBuffsV3) return;
+  if (typeof DMG_DEFAULT === 'undefined' || typeof DMG_FIELDS === 'undefined' || typeof DMG_TARGET === 'undefined' || typeof state === 'undefined' || typeof dmgSheet !== 'function' || typeof dmgModelBase !== 'function' || typeof dmgApplyBase !== 'function') { console.error('Combat buffs NOT applied: damage model not found'); window.__combatBuffsV3 = 'missing'; return; }
+  window.__combatBuffsV3 = 1;
+
+  // ---- new stats: Accuracy and the boss's Accuracy requirement ----
+  Object.assign(DMG_DEFAULT, { acc: 1200, accReq: 1200, parry: 10, parryDmg: 50 });
+  { const j = DMG_FIELDS.findIndex(f => f[0] === 'crit'); DMG_FIELDS.splice(j + 1, 0, ['acc', 'Accuracy (before Chanter buff and food)', '']); }
+  DMG_TARGET.push(['accReq', 'Boss Accuracy requirement (Ludra: about 1,200)', ''], ['parry', 'Parry chance per 100 Accuracy short', '%'], ['parryDmg', 'Damage lost on a parried hit', '%']);
+  if (typeof DMG_STEPS !== 'undefined' && !DMG_STEPS.some(x => x[0] === 'Accuracy')) DMG_STEPS.push(['Accuracy', 100]);
+
+  // ---- buffs: Chanter and food (only one food is active in the game; the last one eaten replaces the previous) ----
+  const FOODS = [
+    { id: 'gp', name: 'Grilled Pujery', tier: 'Common', atk: 15, crit: 0, acc: 50 },
+    { id: 'sp', name: 'Steamed Pujery', tier: 'Common', atk: 0, crit: 50, acc: 0, other: '50 Evasion' },
+    { id: 'cp', name: 'Conide Paste', tier: 'Common', atk: 0, crit: 50, acc: 0, other: '50 Block' },
+    { id: 'of', name: 'Ohkra Fried Meat', tier: 'Common', atk: 15, crit: 0, acc: 0 },
+    { id: 'agp', name: "Artisan's Grilled Pujery", tier: 'Rare', atk: 25, crit: 0, acc: 100 },
+    { id: 'aof', name: "Artisan's Ohkra Fried Meat", tier: 'Rare', atk: 25, crit: 0, acc: 0 },
+    { id: 'asp', name: "Artisan's Steamed Pujery", tier: 'Rare', atk: 0, crit: 100, acc: 0, other: '100 Evasion' },
+    { id: 'acp', name: "Artisan's Conide Paste", tier: 'Rare', atk: 0, crit: 100, acc: 0, other: '100 Block' },
+    { id: 'dbw', name: "Dark Dragon's Beef Wellington", tier: 'Epic', atk: 25, crit: 0, acc: 100, other: '250 Defense' },
+    { id: 'dsp', name: "Dark Dragon's Seafood Pasta", tier: 'Epic', atk: 0, crit: 100, acc: 0, other: '100 Evasion, 100 Block' },
+    { id: 'x1', name: 'Other food 1', tier: 'type its values', atk: 0, crit: 0, acc: 0, custom: true },
+    { id: 'x2', name: 'Other food 2', tier: 'type its values', atk: 0, crit: 0, acc: 0, custom: true }
+  ];
+  const B = () => {
+    state.ui.dmg ??= {}; const b = state.ui.dmg.buffs ??= {}; b.val ??= {}; if (b.chA == null) b.chA = 100; if (b.chC == null) b.chC = 100;
+    if (b.food === undefined) { const old = b.foods ? Object.keys(b.foods).filter(k => b.foods[k]) : []; b.food = old.length ? old[old.length - 1] : ''; delete b.foods; }
+    return b;
+  };
+  const fv = (b, f) => f.custom ? Object.assign({ atk: 0, crit: 0, acc: 0 }, b.val[f.id] || {}) : { atk: f.atk, crit: f.crit, acc: f.acc };
+  function totals() {
+    const b = B(); let atk = 0, crit = 0, acc = 0;
+    if (b.chanter) { crit += +b.chC || 0; acc += +b.chA || 0; }
+    const f = FOODS.find(x => x.id === b.food);
+    if (f) { const v = fv(b, f); atk += +v.atk || 0; crit += +v.crit || 0; acc += +v.acc || 0; }
+    return { atk, crit, acc };
+  }
+  const oSheet = window.dmgSheet;
+  window.dmgSheet = function () { const s = oSheet.apply(this, arguments), t = totals(); s.bAtk = t.atk; s.bCrit = t.crit; s.bAcc = t.acc; return s; };
+
+  const oBase = window.dmgModelBase;
+  window.dmgModelBase = function (s) {
+    const b = Object.assign({}, s, { atk: s.atk + (s.bAtk || 0), crit: s.crit + (s.bCrit || 0) });
+    let f = 1;
+    if (s.side !== 'back') {
+      const short = Math.max(0, (s.accReq || 0) - ((s.acc || 0) + (s.bAcc || 0))), pc = Math.min(0.8, short / 100 * (s.parry || 0) / 100);
+      f = 1 - pc * Math.min(100, Math.max(0, s.parryDmg || 0)) / 100;
+    }
+    return oBase(b) * f;
+  };
+  const oApply = window.dmgApplyBase;
+  window.dmgApplyBase = function (s, name, v) { if (name === 'Accuracy') { const t = Object.assign({}, s); t.acc = (t.acc || 0) + v; return t; } return oApply.apply(this, arguments); };
+
+  // ---- panel in the Character tab ----
+  const f0 = x => (Math.round(x * 10) / 10).toLocaleString('en-US');
+  const chip = (txt, col) => `<span style="display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:${col[0]};color:${col[1]}">${txt}</span>`;
+  const C_ATK = ['#3d2a1f', '#ffb27a'], C_CRIT = ['#3a2457', '#d1a6ff'], C_ACC = ['#1d3557', '#8dc0ff'], C_OTH = ['#222b38', '#7f8ea6'];
+  function chips(v, f) {
+    let h = '';
+    if (+v.atk) h += chip('+' + f0(+v.atk) + ' Attack', C_ATK);
+    if (+v.crit) h += chip('+' + f0(+v.crit) + ' Critical Hit', C_CRIT);
+    if (+v.acc) h += chip('+' + f0(+v.acc) + ' Accuracy', C_ACC);
+    if (f.other) h += f.other.split(', ').map(o => chip(esc(o) + ' (ignored)', C_OTH)).join('');
+    return h;
+  }
+  function panel() {
+    const b = B(), s = window.dmgSheet(), back = s.side === 'back', pos = back ? s.backCrit : s.frontCrit;
+    const critAll = s.crit + s.bCrit + pos, chance = Math.min(0.5, Math.max(0, (critAll - s.critResist) / 1000)), capNeed = Math.max(0, s.critResist + 500 - critAll);
+    const accAll = s.acc + s.bAcc, short = Math.max(0, s.accReq - accAll);
+    const num = (id, key, v, lab) => `<label class="muted" style="font-size:11px">${lab} <input type="number" step="any" data-buffv="${id}" data-key="${key}" value="${v}" style="width:60px"></label> `;
+    const rows = FOODS.map(f => { const v = fv(b, f); return `<tr><td style="white-space:nowrap"><label><input type="checkbox" data-buff="food" data-id="${f.id}"${b.food === f.id ? ' checked' : ''}> ${esc(f.name)}</label> <span class="muted" style="font-size:11px">${esc(f.tier)}</span></td><td>${f.custom ? num(f.id, 'atk', v.atk, 'Attack') + num(f.id, 'crit', v.crit, 'Crit') + num(f.id, 'acc', v.acc, 'Accuracy') : ''}${chips(v, f)}</td></tr>`; }).join('');
+    return `<h4>Buffs and food</h4><div id="buffbox"><label><input type="checkbox" data-buff="chanter"${b.chanter ? ' checked' : ''}> <b>Chanter buff</b> active: +<input type="number" step="any" data-buff="chA" value="${b.chA}" style="width:58px"> Accuracy and +<input type="number" step="any" data-buff="chC" value="${b.chC}" style="width:58px"> Critical Hit</label>
+    <div class="scroll"><table><tr><th>Food (one at a time)</th><th>Effect</th></tr>${rows}</table></div>
+    <p class="muted">Only one food is active in the game, and the last one eaten replaces the previous, so ticking a food unticks the others. Ticked buffs are added on top of the stats you typed in above, so enter your stats without them. Only Attack, Critical Hit and Accuracy count; Evasion, Block and Defense are shown in grey and ignored.</p>
+    <p><b>With buffs now:</b> Attack +${f0(s.bAtk)}, Critical Hit +${f0(s.bCrit)}, Accuracy +${f0(s.bAcc)}.<br>
+    Critical hit chance on the boss: <b>${(chance * 100).toFixed(1)}%</b> (${f0(critAll)} Critical Hit against ${f0(s.critResist)} resist)${chance >= 0.5 ? ', at the 50% cap.' : ', ' + f0(capNeed) + ' more Critical Hit reaches the 50% cap.'}<br>
+    Accuracy: <b>${f0(accAll)}</b> of ${f0(s.accReq)} needed${short > 0 ? ' (<span style="color:#e8c577">' + f0(short) + ' short' + (back ? ', but back attacks skip the check' : '') + '</span>)' : ' (<span style="color:#8fd694">enough, no parries</span>)'}.</p></div>`;
+  }
+  const oHtml = window.dmgHtml;
+  window.dmgHtml = function () {
+    const h = oHtml.apply(this, arguments); if (!h) return h;
+    const mark = '<h4>What a bit more of each stat is worth</h4>', i = h.indexOf(mark);
+    if (i >= 0) return h.slice(0, i) + panel() + h.slice(i);
+    const k = h.lastIndexOf('</details>'); return k >= 0 ? h.slice(0, k) + panel() + h.slice(k) : h + panel();
+  };
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t || !t.dataset || !t.closest || !t.closest('#buffbox')) return;
+    const b = B();
+    if (t.dataset.buff === 'chanter') b.chanter = t.checked;
+    else if (t.dataset.buff === 'food') b.food = t.checked ? t.dataset.id : '';
+    else if (t.dataset.buff === 'chA' || t.dataset.buff === 'chC') b[t.dataset.buff] = +t.value || 0;
+    else if (t.dataset.buffv) (b.val[t.dataset.buffv] ??= {})[t.dataset.key] = +t.value || 0;
+    else return;
+    save(); if (typeof renderChar === 'function') renderChar();
+  });
+
+  // ---- Upgrades tab: sortable headers ----
+  const COLS = [['rk', '#'], ['name', 'Item'], ['action', 'Upgrade'], ['att', 'Avg tries'], ['total', 'Cost'], ['gain', 'Damage gain'], ['ratio', 'Kina per 1%'], ['runCost', 'Running total']];
+  window.__upHead = function (u) {
+    const cur = u.sort || { k: 'ratio', dir: 1 };
+    return COLS.map(([k, l]) => `<th data-upsort="${k}" title="Click to sort">${l}${cur.k === k ? (cur.dir > 0 ? ' \u25b2' : ' \u25bc') : ''}</th>`).join('');
+  };
+  window.__upSort = function (ranked, u) {
+    ranked.forEach((x, i) => { x.rk = i + 1; });
+    const sc = u.sort; if (!sc || sc.k === 'ratio' && sc.dir > 0) return ranked;
+    const k = sc.k, txt = k === 'name' || k === 'action';
+    return ranked.slice().sort((a, b) => {
+      let x = a[k], y = b[k];
+      if (txt) return String(x || '').localeCompare(String(y || '')) * sc.dir || a.rk - b.rk;
+      const nx = x == null || !isFinite(x), ny = y == null || !isFinite(y);
+      if (nx || ny) return nx === ny ? a.rk - b.rk : nx ? 1 : -1;
+      return (x - y) * sc.dir || a.rk - b.rk;
+    });
+  };
+  window.__upSortClick = function (th, u) {
+    const k = th.dataset.upsort, cur = u.sort || { k: 'ratio', dir: 1 };
+    u.sort = cur.k === k ? { k, dir: -cur.dir } : { k, dir: k === 'gain' ? -1 : 1 };
+  };
 })();
 
 </script>
