@@ -18,6 +18,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check sources and rebuild calculator.html
+        run: |
+          python tools/check_html.py
+          python tools/build_html.py
+
       - name: Build with PyInstaller
         run: |
           python -m pip install pyinstaller

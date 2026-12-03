@@ -1,0 +1,168 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AION2 EU Planner 15.9</title><style>:root{color-scheme:dark}[hidden]{display:none!important}body{font:15px system-ui;background:#111720;color:#e5eaf2;max-width:1180px;margin:25px auto;padding:0 18px}section{background:#1b2431;border:1px solid #344155;border-radius:10px;padding:18px;margin:18px 0}h1,tfoot,.big{color:#e8c577}h2{font-size:19px}input,select,button,textarea{background:#101925;color:inherit;border:1px solid #52617a;border-radius:5px;padding:7px}label{display:inline-block;margin:8px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #354154;text-align:right}td:first-child,th:first-child{text-align:left}tfoot{font-weight:bold}td.grp{text-align:left;background:#101925;color:#e8c577;font-weight:bold;font-size:16px}.muted{color:#aab6c9;font-size:13px}.warn{color:#ffc77a}.ok{color:#8fd694}.bad{color:#ff9a9a}.big{font-size:26px}.sub{font-size:16px;color:#aab6c9}.scroll{overflow:auto}input.price{width:110px}input.qtyin{width:90px}textarea{width:100%;box-sizing:border-box;height:90px}button{cursor:pointer}.tab{padding:9px 16px;font-size:15px}.tab.on{background:#344155;border-color:#e8c577}#prices td:last-child{white-space:pre-line;line-height:1.5}.card{border:1px solid #344155;border-radius:8px;padding:10px;margin:10px 0}.card textarea{height:130px;font-family:ui-monospace,Consolas,monospace}#refresh,#krefresh{padding:8px 10px;border:1px solid #344155;border-radius:8px;line-height:1.6}#update{background:#2a3a24;border:1px solid #8fd694;border-radius:8px;padding:10px 14px;margin:10px 0}#update a{color:#e8c577;font-weight:bold}details p{margin:2px 0;text-align:left}#spool{height:260px;font-family:ui-monospace,Consolas,monospace}tr.best td{background:#22331f}
+#sline.soul-good,#sadvice.soul-good{color:#a4e6a6;background:#203724}#sline.soul-worse,#sadvice.soul-worse{color:#ffae80;background:#452820}#sline.soul-good{border-color:#a4e6a6}#sline.soul-worse{border-color:#ffae80}#sadvice.soul-good,#sadvice.soul-worse{padding:3px 6px;border-radius:4px}#sline option,#sline optgroup{color:#e5eaf2;background:#101925}
+.main-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}.tab-divider{height:24px;border-left:1px solid #65758c;margin:0 6px}#slocks button[aria-pressed="true"]{background:#32465d;border-color:#9ab8d9}#slocks button{margin:4px}#pSoul .soul-result>div{background:#101925;}
+#pSoul .soul-big{color:#e8c577;}
+#pSoul .soul-label{color:#aab6c9;}
+#pSoul details{background:#101925;}
+#pSoul details[open]>summary{border-bottom:1px solid #344155;padding-bottom:.4rem;margin-bottom:.5rem;}
+#pSoul tr.best td{background:#22331f;font-weight:600;}
+#pSoul .soul-card{background:#101925;}
+
+ #pSoul [data-wanted]{display:grid;gap:.65rem;margin-top:.65rem}
+ #pSoul [data-wanted] fieldset{min-width:0;border:1px solid #344155;border-radius:8px;padding:.55rem .75rem;background:#1b2431}
+ #pSoul [data-wanted] legend{color:#e8c577;padding:0 .35rem;font-weight:600}
+ #pSoul .wanted-chip-v2{display:inline-flex;align-items:center;gap:.4rem;margin:.2rem;padding:.35rem .6rem;border:1px solid #52617a;border-radius:999px;background:#101925;cursor:pointer}
+ #pSoul .wanted-chip-v2 input{margin:0;accent-color:#8fd694}
+ #pSoul .wanted-chip-v2:has(input:checked){background:#203724;border-color:#8fd694;color:#b1e8b4}
+ #pSoul .wanted-chip-v2:focus-within{outline:2px solid #e8c577;outline-offset:2px}
+ #pSoul .wanted-owned{background:#33291a;color:#e8c577;border-radius:999px;padding:.1rem .35rem;white-space:nowrap}
+ #pSoul .soul-advice{border:1px solid #344155;border-radius:10px;background:#101925;padding:.55rem .75rem;margin:.5rem 0}
+#pSoul .soul-advice>button{display:flex;justify-content:space-between;align-items:center;gap:.75rem;width:100%;background:none;border:0;padding:.2rem 0;font-weight:600;text-align:left}
+#pSoul .soul-advice-hint{font-weight:400;font-size:.8rem;color:#aab6c9}
+#pSoul .soul-advice.open>button{border-bottom:1px solid #344155;padding-bottom:.4rem;margin-bottom:.5rem}
+#pSoul .soul-advice:not(.open) tr.other,#pSoul .soul-advice:not(.open) .soul-advice-note{display:none}
+/*soul-layout-v2*/
+#pSoul details{border:1px solid #344155;border-radius:10px;padding:.55rem .75rem;margin:.5rem 0;background:#101925}
+#pSoul details>summary{cursor:pointer;font-weight:600}
+#pSoul details[open]{padding-bottom:.75rem}
+#pSoul details[open]>summary{border-bottom:1px solid #344155;padding-bottom:.4rem;margin-bottom:.5rem}
+#pSoul [data-wanted]{display:grid;gap:.6rem;margin-top:.6rem}
+#pSoul [data-wanted] fieldset{margin:0;min-width:0;border:1px solid #344155;border-radius:8px;padding:.5rem .7rem;background:transparent}
+#pSoul .soul-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin:.25rem 0 .75rem}
+#pSoul .soul-result>div{border:1px solid #344155;border-radius:10px;padding:.6rem;text-align:center}
+#pSoul .soul-big{display:block;font-size:1.7rem;font-weight:700;line-height:1.15}
+#pSoul .soul-label{display:block;font-size:.78rem}
+#pSoul table{font-size:.92rem}
+/*soul-clearall-v2*/
+#pSoul button[data-clear-wanted]{display:block;margin:.7rem 0 .5rem}
+#pSoul button[data-clear-wanted]:disabled{opacity:.5;cursor:default}
+/*soul-lock-v2*/
+#pSoul .lock-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-width:7.2rem;margin:.2rem 0 .2rem .4rem;padding:.3rem .7rem;border:1px solid #52617a;border-radius:999px;background:#101925;color:#aab6c9;cursor:pointer}
+#pSoul .lock-btn svg{flex:none}
+#pSoul .lock-btn:hover:not(:disabled){border-color:#e8c577;color:#e8c577}
+#pSoul .lock-btn.is-locked{background:#33291a;border-color:#8a6d3b;color:#e8c577;box-shadow:0 0 0 1px rgba(232,197,119,.25)}
+#pSoul .lock-btn:disabled{opacity:.4;cursor:not-allowed}
+#pSoul .lock-btn:focus-visible{outline:2px solid #e8c577;outline-offset:2px}
+/*soul-grid-v2*/
+#pSoul .soul-grid{display:grid;grid-template-columns:5.5rem minmax(0,24rem) 2.5rem;gap:.45rem .6rem;align-items:center;margin:.5rem 0}
+#pSoul .soul-grid>.soul-lbl{grid-column:1;margin:0;color:#aab6c9}
+#pSoul .soul-grid>select{grid-column:2;width:100%;margin:0}
+#pSoul #slocks{display:contents}
+#pSoul .soul-grid .lock-btn{grid-column:3;min-width:0;width:2.5rem;height:2.25rem;margin:0;padding:0;justify-content:center}
+#pSoul #slocks .lock-btn[data-lock="0"]{grid-row:2}
+#pSoul #slocks .lock-btn[data-lock="1"]{grid-row:3}
+#pSoul #slocks .lock-btn[data-lock="2"]{grid-row:4}
+#pSoul #slocks .lock-btn[data-lock="3"]{grid-row:5}
+#pSoul #slocks .lock-btn[data-lock="4"]{grid-row:6}
+#pSoul #slocks .lock-btn[data-lock="5"]{grid-row:7}
+#pSoul .soul-note{margin:.2rem 0 .6rem}
+#pSoul .soul-target{margin:.4rem 0}
+#pSoul .soul-target label{margin-left:0}
+/*mat-tab-v1*/
+#mtable td:nth-child(2),#mtable th:nth-child(2),#mtable td:last-child,#mtable th:last-child{text-align:left}
+#mtable td:last-child{white-space:pre-line}
+#msummary{margin:.5rem 0}
+/*mat-rarity-v1*/
+#mtable td:nth-child(3),#mtable th:nth-child(3){text-align:left}
+#mtable td.rar{font-weight:600}
+#mtable .rar-common{color:#f4f6fa}
+#mtable .rar-rare{color:#5fd678}
+#mtable .rar-epic{color:#52a5ff}
+#mtable .rar-unique{color:#f8d03e}
+#mtable .rar-heroic{color:#ff5f5f}
+#mtable .rar-mythic{color:#bb78ff}
+/*mat-groups-v1*/
+#mtable tr.mgroup td{background:#101925;color:#e8c577;font-weight:700;font-size:16px;text-align:left;border-top:3px solid #e8c577;border-bottom:1px solid #52617a;padding:.8rem .6rem .5rem}
+#mtable tr.mgroup td span{color:#aab6c9;font-weight:400;font-size:13px}
+/*soul-cost-v1*/
+#pSoul .soul-cost-grid{display:grid;grid-template-columns:12rem minmax(0,22rem);gap:.45rem .6rem;align-items:center;margin:.4rem 0}
+#pSoul .soul-cost-grid label{margin:0;color:#aab6c9}
+#pSoul .soul-cost-grid input,#pSoul .soul-cost-grid select{width:100%;margin:0;box-sizing:border-box}
+/*mat-change-v1*/
+#mtable .chg{font-size:12px;font-weight:600;white-space:nowrap;margin-left:.35rem}
+#mtable .chg.up{color:#5fd678}
+#mtable .chg.down{color:#ff6b6b}
+/*soul-cost-v2*/
+#pSoul .soul-cost-grid{display:grid;grid-template-columns:12rem minmax(0,26rem);gap:.45rem .6rem;align-items:center;margin:.4rem 0}
+#pSoul .soul-cost-grid label{margin:0;color:#aab6c9}
+#pSoul .soul-cost-grid input,#pSoul .soul-cost-grid select{width:100%;margin:0;box-sizing:border-box}
+#pSoul #scinfo{margin:.3rem 0 .6rem}
+/*soul-odds-v1*/
+#pSoul .wanted-odds{color:#aab6c9;font-size:.85em;margin-left:.1rem}
+/*char-tab-v1*/
+#pChar .char-form{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:.4rem 0}
+#pChar .char-card{display:flex;gap:1.1rem;align-items:center;border:1px solid #344155;border-radius:12px;background:#101925;padding:.9rem 1.1rem;margin:.7rem 0}
+#pChar .char-pic{width:112px;height:112px;flex:none;border-radius:12px;overflow:hidden;border:2px solid #8a6d3b;background:#1b2431;display:flex;align-items:center;justify-content:center}
+#pChar .char-pic img{width:100%;height:100%;object-fit:cover;display:block}
+#pChar .char-fallback{font-size:3rem;font-weight:700;color:#e8c577}
+#pChar .char-meta h3{margin:0 0 .25rem}
+#pChar .char-meta p{margin:.15rem 0}
+#pChar td,#pChar th{text-align:left;vertical-align:top}
+/*dmg-model-v1*/
+#pChar .dmg-box{margin:.8rem 0}
+#pChar .dmg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.4rem .8rem;margin:.5rem 0}
+#pChar .dmg-f{display:flex;flex-direction:column;gap:.15rem;margin:0}
+#pChar .dmg-f span{font-size:12px;color:#aab6c9}
+#pChar .dmg-f input,#pChar .dmg-f select{width:100%;box-sizing:border-box}
+#pChar .dmg-box h4{margin:.9rem 0 .3rem;color:#e8c577}
+</style><h1>AION2 EU Craft Planner · v<span id="ver"></span></h1>
+<div id="update" role="status" hidden></div>
+<section><label>EU server <select id="server"></select></label><span id="serverlabel"></span> <button id="quit" title="Stop the local program">Exit app</button> <button id="ucheck">Check for updates</button> <span id="ustatus" class="muted"></span><div class="main-tabs" role="group" aria-label="Calculator sections"><button id="tabP" class="tab on">Crafting Prices</button><button id="tabC" class="tab">Splendent Prices</button><span class="tab-divider" aria-hidden="true"></span><button id="tabM" class="tab">Material Prices</button><button id="tabO" class="tab">Owned Materials</button><span class="tab-divider" aria-hidden="true"></span><button id="tabK" class="tab">Cooking</button><span class="tab-divider" aria-hidden="true"></span><button id="tabS" class="tab">Soulbind Odds</button><button id="tabL" class="tab">Soulbind Pools</button><span class="tab-divider" aria-hidden="true"></span><button id="tabH" class="tab">Character</button></div></section>
+<div id="pPlanner">
+<section><label>Refresh scope <select id="scope"><option value="selected">Selected chain</option><option value="all">All supported chains</option></select></label><button id="fetch">Fetch Prices</button><p id="status" role="status"></p><div id="refresh" role="status"></div><p class="muted">46 EU servers, grouped by faction. Server prices are cached separately. Only Quai includes the supplied Nov 13, 2026 snapshot; select your server and fetch fresh prices.</p></section>
+<section><label>Item <select id="family"></select></label><label>Start <select id="start"></select></label><label>Target <select id="target"></select></label><label>Quantity <input id="qty" type="number" value="1" min="1" style="width:50px"></label><label>Combo <select id="model"><option value="expected">Expected</option><option value="none">No procs / full budget</option><option value="all">All eligible crafts proc</option></select></label><p class="muted">Starting gear is owned. Each combo craft requires its own Artisan’s Splendent (iLvl 44). Craft completion assumed successful; fractional expected quantities are statistical averages, so owned-material savings in Expected mode are estimates. Use “No procs” for a safe shopping budget.</p><p id="warning" class="warn"></p><div id="total" class="big"></div><div id="total2" class="sub"></div></section>
+<section><h2>Calculator</h2><div id="calc" class="scroll"></div></section>
+<section><h2>Owned materials for this chain</h2><p class="muted">Enter what is already in your warehouse or bag. Owned items are used first; only the remainder is priced as cash to spend. “Full material value” still prices everything the craft consumes at market prices. This list is the same data as the Owned materials tab, which shows every supported material and what it would sell for.</p><div id="inv" class="scroll"></div><p><button id="invclear">Clear all owned quantities</button></p></section>
+<section><h2>Balaur: buy or craft</h2><label>Essence price <input id="essence" type="number" min="0" class="price"></label><label><input id="farm" type="checkbox"> Farm Essence (cash cost 0)</label><label>Prefer buying unless crafting saves at least <input id="thresh" type="number" min="0" max="90" step="1" style="width:60px"> %</label><p class="muted">Blacksmithing uses Fine Horns, Armorsmithing uses Tanned Leather, and Handicrafting and Alchemy use Enhanced Scales. 2 Essence + 1 vendor component → 1 material. Vendor costs Thick 4,650 / Hard 5,600 / Durable 6,550. “Recommended” compares market economics (owned Essence counts at market price); owned Essence still lowers your cash cost in the shopping list. Farming ignores resale opportunity value; checkbox survives refresh.</p><div id="balaur" class="scroll"></div></section>
+<section><h2>Shopping list</h2><div id="shopping" class="scroll"></div></section>
+<section><h2>Prices</h2><p class="muted">Unlisted prices are unavailable, not free. Missing prices keep totals incomplete. Refresh replaces manual prices. Dates use your browser timezone.</p><div id="prices" class="scroll"></div><p><button id="export">Export prices</button> <button id="import">Import file</button><input id="file" type="file" hidden accept=".json,.txt"></p></section>
+<section><h2>Recipe editor</h2><p class="muted">Edit quantities, add new evolution stages after the last step, or add a whole new item family without rebuilding the app. One ingredient per line as <code>Item name = quantity</code>. Item names must match the market name exactly for Fetch Prices to find them; otherwise enter prices manually. “Combo” means this craft has the chance to skip the next step. Changes are saved in this browser; use Export recipes to back up or share them.</p><div><label>Family <select id="redit"></select></label><label>Combo chance % <input id="chance" type="number" min="0" max="100" step="1" style="width:70px"></label><button id="addstage">Add stage at end</button> <button id="addfam">Add family (copy selected)</button> <button id="delfam">Delete family</button></div><p><button id="rexport">Export recipes</button> <button id="rimport">Import recipes</button><input id="rfile" type="file" hidden accept=".json,.txt"> <button id="rreset">Reset to built-in recipes</button> <span id="rmode" class="muted"></span></p><p id="rstatus" role="status"></p><div id="editor"></div></section>
+<section><h2>JSON fallback</h2><p class="muted">Paste a bulk or single-item market response for the currently selected server. Exported price files include their server ID and must match.</p><textarea id="paste" placeholder="Paste API JSON"></textarea><button id="load">Import pasted JSON</button></section>
+<p class="muted">Blacksmithing weapons (Greatsword, Longsword, Dagger, Mace and Guard) share confirmed material requirements. Each retains its own Artisan’s Splendent market price. Other quantities use supplied screenshots/text or confirmed groups. No automatic purchasing of Dragon Lord intermediates. Material sub-recipes cover Balaur only. API summaries do not guarantee bulk availability. Saved data is browser-local; export it to back up or share.</p>
+</div>
+<div id="pMat" hidden><section><h2>Material prices</h2><p class="muted">Current lowest market price of every crafting and gathering material, as last fetched for your selected server. Click Fetch prices to update them for the selected server. Vendor-only ingredients are not listed because they never appear on the Market.</p><button id="mfetch">Fetch prices</button> <span id="mstatus" class="muted" role="status"></span><div id="mrefresh" role="status"></div><label>Filter <input id="msearch" type="search" placeholder="Item name or group" style="width:260px" autocomplete="off"></label><div id="msummary" class="sub"></div><div id="mtable" class="scroll"></div></section></div>
+<div id="pOwned" hidden><section><h2>Owned materials</h2><p class="muted">Every material and item used by the supported recipes. Enter how many you own; quantities are saved in this browser and are used by the Planner. “Net if sold” uses the prices of the selected server (fetch them in the Planner tab), minus the market sale fee and the listing registration fee. The registration fee is charged on the total listing price: for 10 items it is 10 × price per item × 2%. It is paid when you list, so it is lost if the listing doesn’t sell. Fees are calculated for selling everything you own as one listing per item type.</p>
+<label>Search <input id="osearch" placeholder="Item name" style="width:200px"></label><label>Group <select id="ogroup"><option value="All">All groups</option><option value="Balaur">Balaur materials</option><option value="Other">Other materials</option><option value="Gear">Artisan’s Splendent items</option></select></label><label>Sort <select id="osort"><option value="name">Name</option><option value="net">Net value (highest first)</option><option value="owned">Owned quantity (highest first)</option><option value="price">Unit price (highest first)</option></select></label><label><input id="oonly" type="checkbox"> Only items I own</label><label>Sale fee % <input id="ofee" type="number" min="0" max="100" step="0.1" style="width:65px"></label><label>Registration fee % <input id="oreg" type="number" min="0" max="100" step="0.1" style="width:65px"></label>
+<div id="osummary" class="big"></div><div id="osub" class="sub"></div><div id="otable" class="scroll"></div><p><button id="oclear">Clear all owned quantities</button></p></section></div>
+<div id="pCook" hidden><section><h2>Cooking: is it worth crafting food to sell?</h2><p class="muted">For every cooking recipe: the cost of buying all ingredients (market ingredients at their current lowest listing on your selected server, vendor ingredients at the fixed vendor price), against what the finished food sells for on the Market after fees. Profit is per craft, so a recipe that needs many ingredients is compared fairly with one that needs few.</p>
+<label>Show <select id="kgroup"><option value="All">All recipes</option><option value="Basic">Basic food</option><option value="Artisan">Artisan’s food</option><option value="Dragon">Dark Dragon’s food</option></select></label><label>Sort <select id="ksort"><option value="profit">Profit per craft (highest first)</option><option value="roi">Return on cost (highest first)</option><option value="name">Name</option></select></label><label><input id="konly" type="checkbox"> Only profitable</label><label>Combo chance % <input id="kchance" type="number" min="0" max="100" step="1" style="width:65px"></label><label>Sale fee % <input id="kfee" type="number" min="0" max="100" step="0.1" style="width:65px"></label><label>Registration fee % <input id="kreg" type="number" min="0" max="100" step="0.1" style="width:65px"></label><button id="kfetch">Fetch cooking prices</button><p id="kstatus" role="status"></p><div id="krefresh" role="status"></div><div id="ksummary"></div><div id="ktable" class="scroll"></div>
+<h3>Vendor ingredients (Kina)</h3><p class="muted">Sold by the Cooking Merchant, bought bound, never on the Market. Prices come from your screenshot; edit them here if the vendor changes them.</p><div id="kvendor" class="scroll"></div><p><button id="kvreset">Reset vendor prices</button></p>
+<p class="muted">How the numbers work: “Items per craft” is 1 plus the combo chance, because a combo gives 2 of the dish (assumed from the “x2 COMBO” icon in the crafting window; set the chance to 0 to ignore it). “Net per item” is the market price minus the sale fee and the registration fee. “Profit per craft” = items per craft × net per item − ingredient cost. Failed crafts (the “if hit during crafting” warning) are not modelled. Prices are single lowest listings: buying many ingredients, or selling many dishes, will move the price. Only the last column of listings tells you how deep the market is.</p></section></div>
+<div id="pSoul" hidden><section><h2>Soulbind reroll calculator</h2><p class="muted">Pick the item slot, the stat you want, and the stats currently on your lines. Rerolling one line draws a new stat from the slot’s pool, excluding every stat currently on any line (including the line you are rerolling). The chance of the wanted stat is therefore its weight divided by the pool’s total weight minus the weights of all stats now on your lines. Stats with high weights sitting on your lines make the wanted stat more likely, so keep them. Each reroll costs one Sync Stone or one fodder item and has no other price.</p>
+<div id="soul-class-box"></div>
+<div class="soul-grid" role="group" aria-label="Item lines"><label class="soul-lbl" for="sslot">Slot</label><select id="sslot"></select><label class="soul-lbl" for="sl0">Line 1</label><select id="sl0"></select><label class="soul-lbl" for="sl1">Line 2</label><select id="sl1"></select><label class="soul-lbl" for="sl2">Line 3</label><select id="sl2"></select><label class="soul-lbl" for="sl3">Line 4</label><select id="sl3"></select><label class="soul-lbl" for="sl4">Line 5</label><select id="sl4"></select><label class="soul-lbl" for="sl5">Soulfuse</label><select id="sl5"></select><div id="slocks" role="group" aria-label="Lock lines"></div></div>
+<p class="muted soul-note">Line 4, Line 5 and Soulfuse are optional. Click a padlock to leave that line untouched.</p>
+<div class="soul-target"><label>Stat you want <select id="starget"></select></label> <span id="srange" class="muted"></span></div><input type="hidden" id="sline"><span id="sadvice" class="muted"></span>
+<details id="soul-cost" open><summary>Reroll cost</summary><div class="soul-cost-grid"><label for="scstones">Sync Stones in stock</label><input id="scstones" type="number" min="0" step="1" inputmode="numeric"><label for="scitem">Fodder price source</label><select id="scitem"></select><label for="scfodder">Fodder price (kina)</label><input id="scfodder" type="number" min="0" step="1" inputmode="numeric"></div><p><button type="button" id="scfetch">Fetch prices</button> <span id="scstatus" class="muted" role="status"></span></p><div id="scinfo" class="muted"></div><p class="muted">One reroll uses one Sync Stone or one Unique gear piece as fodder. Sync Stones are bound to your character and can't be sold, so they are used first and count as free. The fodder price is the average of the 10 cheapest Unique pieces on the market (each item's lowest listing), or any price you type in.</p></details>
+<div id="sresult"></div></section>
+</div><div id="pPools" hidden><section><h2>Soulbind Pools</h2><p class="muted">Choose a slot, then edit one row per stat. Changes are saved in this browser. Custom pools override the built-in pool for all classes on that slot.</p><label>Slot name <select id="sname"></select></label> <button type="button" id="snew">New slot</button><p id="spoolhint" class="muted"></p><div class="scroll"><table><thead><tr><th>Stat name</th><th>Base chance (%)</th><th>Roll range (optional)</th><th></th></tr></thead><tbody id="spool"></tbody></table></div><p><button type="button" id="sadd">Add line</button> <output id="stotal"></output></p><p><button type="button" id="ssave">Save pool</button> <button type="button" id="sdel">Reset custom pool</button> <span id="smsg" role="status"></span></p></section></div>
+<div id="pChar" hidden><section><h2>Character</h2><p class="muted">Look up a character on the official AION 2 character pages (EU servers only). This needs the planner program, the same way Fetch prices does. Public data only; requests are spaced out and cached.</p><div class="char-form"><label>Name <input id="cname" autocomplete="off" style="width:200px"></label><label>Server <select id="cserver"></select></label><button type="button" id="clookup">Look up</button></div><div class="char-form"><label>Or paste a character link <input id="clink" autocomplete="off" style="width:440px" placeholder="https://aion2.plaync.com/en-us/characters/2317/…?region=eu"></label><button type="button" id="cload">Load link</button> <button type="button" id="crefresh">Refresh</button></div><p id="cstatus" class="muted" role="status"></p><div id="cresult"></div></section></div>
+<div id="pCraft" hidden><section><h2>Craft vs buy: Artisan’s Splendent items</h2><p class="muted">Expected cost of crafting each Splendent item from scratch, worked out from the game’s recipe data (materials, mastery success rates, the 25% combo roll) and priced from the market and vendors. Open “What you need” under an item to see the materials and crafts. “Fetch crafting costs” refreshes the market prices.</p><label>Show <select id="ccat"><option value="All">All items</option><option value="Weapon">Weapons</option><option value="Armor">Armors</option><option value="Accessory">Jewelry</option></select></label><label>Sort within group <select id="csort"><option value="saving">Biggest saving from crafting first</option><option value="margin">Margin (highest first)</option><option value="profit">Profit after fees (highest first)</option><option value="name">Name</option></select></label><label>Sale fee % <input id="cfee" type="number" min="0" max="100" step="0.1" style="width:65px"></label><label>Registration fee % <input id="creg" type="number" min="0" max="100" step="0.1" style="width:65px"></label><button id="cfetch">Fetch crafting costs</button><p id="cstatus" role="status"></p><div id="csummary"></div><div id="cmodel" class="muted"></div><div id="ctable" class="scroll"></div><p class="muted">“Margin” is the cheapest buy price minus the craft cost, as a percentage of the craft cost: positive means crafting is cheaper. “Profit after fees” assumes you craft the item and sell it on whichever side nets more after the sale and registration fees (the same fee percentages as the Owned materials tab). A lower sale price or an unsold listing would reduce it. Items with no market listing cannot be compared.</p></section></div>
+<script>@@00-speed-v8-pre.js@@</script>
+<script>@@01-Other.js@@</script><script>@@02-paste-stats-v4.js@@</script>
+<script>@@03-ui-layout-v5.js@@</script>
+<script>@@04-ov-collapse-v6.js@@</script>
+<script>@@05-speed-v8.js@@</script>
+<script>@@06-soulbind-redistribution-v9.js@@</script>
+<script>@@07-soulbind-redistribution-v10-best.js@@</script>
+<script>@@08-char-json-full-v3.js@@</script>
+<script>@@09-upgrades-tab-v3.js@@</script>
+<script>@@10-upgrades-note-top-v1.js@@</script>
+<script>@@11-upgrades-open-soulbind-v1.js@@</script>
+<script>@@12-speed-v9.js@@</script>
+<script>@@13-passive-values-v1.js@@</script>
+<script>@@14-arcana-tab-v4.js@@</script>
+<script>@@15-char-page-v5.js@@</script>
+<script>@@16-char-pic-v1.js@@</script>
+<script>@@17-odyle-v2.js@@</script>
+<script>@@18-questlog-v4.js@@</script>
+<script>@@19-upgrades-v1.js@@</script>
+<script>@@20-recipes-v2.js@@</script>
+<script>@@21-gamedata-v1.js@@</script>
+<script>@@22-stones-v1.js@@</script>
+<script>@@23-owned-import-v2.js@@</script>
+<script>@@24-owned-sort-v1.js@@</script>
+<script>@@25-----.js@@</script>
+<script>@@26-tab-groups-v1.js@@</script>
+<script>@@27-crit-attack-flat-v1.js@@</script>
+</html>
