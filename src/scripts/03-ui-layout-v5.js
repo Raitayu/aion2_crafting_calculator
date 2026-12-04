@@ -32,11 +32,6 @@ window.dmgWire=function(box){oW(box);
  const t=box.querySelector('#dmgranktoggle'),wrap=box.querySelector('#dmgrankwrap');
  if(t&&wrap)t.onclick=()=>{const o=wrap.classList.toggle('open');state.ui.dmg??={};state.ui.dmg.rankOpen=o;save();t.textContent=o?'Show only the top pick':'Show all '+t.dataset.n+' slots';};
  if(!box.__c2){box.__c2=1;box.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-copen2]');if(b)charOpenInSoulbind(b.dataset.copen2);});}};
-const oR=window.renderChar;
-window.renderChar=function(){oR.apply(this,arguments);const box=document.getElementById('cresult');if(!box)return;
- for(const dt of box.querySelectorAll(':scope > details')){const s=dt.querySelector(':scope > summary');if(s&&s.textContent.trim()==='Attributes')dt.remove();}
- const h3=[...box.querySelectorAll(':scope > h3')].find(x=>/^Equipment and soulbind/.test(x.textContent));
- if(h3){const tbl=h3.nextElementSibling,note=tbl&&tbl.nextElementSibling;h3.remove();if(tbl&&tbl.classList.contains('scroll'))tbl.remove();if(note&&note.tagName==='P'&&/official AION 2 character pages/.test(note.textContent))note.remove();}};
 if(state&&state.char)try{renderChar();}catch(e){}
 })();
 
