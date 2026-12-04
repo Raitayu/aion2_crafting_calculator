@@ -58,14 +58,14 @@ function dmgSheet(){dmgSyncChar();const u=state.ui.dmg||{},s={...DMG_DEFAULT};fo
 function dmgModelBase(s){const back=s.side==='back',
  c=Math.min(0.5,Math.max(0,(s.crit+(back?s.backCrit:s.frontCrit)-s.critResist)/1000)),
  posAtk=back?s.backAtk:s.frontAtk,posDb=back?s.backDb:s.frontDb,
- A=(s.atk*(1+s.wdb/100))*(1+s.ai/100)+s.pveAtk+s.bossAtk+posAtk+c*s.critAtk,
+ A=((s.atk*(1+s.wdb/100))+(s.ab||0))*(1+s.ai/100)+s.pveAtk+s.bossAtk+posAtk+c*s.critAtk,
  pile=Math.max(0,1+(s.db+s.pveDb+s.bossDb-s.tol)/100),
  crit=c*(1.5+(s.cdb-s.critTol)/100)+(1-c),
  dbl=1+Math.max(0,s.double-s.doubleRes)/100,
  prf=1+0.075*Math.max(0,s.perfect)/100,
  p1=Math.min(1,0.2+s.multi/100),pn=Math.min(1,0.5+s.multi/100),E=p1+p1*pn+p1*pn*pn+p1*pn*pn*pn,mh=1+0.0575*E;
  return A*pile*(1+posDb/100)*crit*dbl*prf*mh*Math.pow(1+Math.min(200,Math.max(0,s.cs))/100,Math.min(100,Math.max(0,s.csEff))/100);}
-function dmgApplyBase(s,name,v){const t={...s};switch(name){case 'Attack':t.atk+=v;break;case 'Attack increase':t.ai+=v;break;case 'Might':t.ai+=0.1*v;break;case 'Weapon Damage Boost':t.wdb+=v;break;case 'Damage Boost':t.db+=v;break;case 'Critical Damage Boost':t.cdb+=v;break;case 'Critical Hit':t.crit+=v;break;case 'Critical Attack':t.critAtk+=v;break;case 'Front Attack':t.frontAtk+=v;break;case 'Back Attack':t.backAtk+=v;break;case 'Double Chance':t.double+=v;break;case 'Perfect Chance':t.perfect+=v;break;case 'Multi-hit Chance':t.multi+=v;break;case 'PvE Damage Boost':t.pveDb+=v;break;case 'Front Attack Damage Boost':t.frontDb+=v;break;case 'Back Attack Damage Boost':t.backDb+=v;break;case 'Combat Speed':t.cs+=v;break;}return t;}
+function dmgApplyBase(s,name,v){const t={...s};switch(name){case 'Attack':t.atk+=v;break;case 'Attack Bonus':t.ab=(t.ab||0)+v;break;case 'Attack increase':t.ai+=v;break;case 'Might':t.ai+=0.1*v;break;case 'Weapon Damage Boost':t.wdb+=v;break;case 'Damage Boost':t.db+=v;break;case 'Critical Damage Boost':t.cdb+=v;break;case 'Critical Hit':t.crit+=v*(1+(t.chi||0)/100);break;case 'Critical Attack':t.critAtk+=v;break;case 'Front Attack':t.frontAtk+=v;break;case 'Back Attack':t.backAtk+=v;break;case 'Double Chance':t.double+=v;break;case 'Perfect Chance':t.perfect+=v;break;case 'Multi-hit Chance':t.multi+=v;break;case 'PvE Damage Boost':t.pveDb+=v;break;case 'Front Attack Damage Boost':t.frontDb+=v;break;case 'Back Attack Damage Boost':t.backDb+=v;break;case 'Combat Speed':t.cs+=v;break;}return t;}
 function dmgNum(str){const m=String(str??'').match(/-?\d[\d,]*\.?\d*/);return m?parseFloat(m[0].replace(/,/g,'')):NaN;}
 function dmgMid(range){const m=String(range||'').match(/(-?\d[\d,]*\.?\d*)\s*%?\s*[–-]\s*(-?\d[\d,]*\.?\d*)/);return m?(parseFloat(m[1].replace(/,/g,''))+parseFloat(m[2].replace(/,/g,'')))/2:NaN;}
 const DMG_ROLL_CACHE=new Map();

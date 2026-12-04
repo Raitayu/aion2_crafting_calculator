@@ -4,19 +4,6 @@
 if(window.__pasteStatsV4)return;
 if(typeof DMG_DEFAULT==='undefined'||typeof DMG_FIELDS==='undefined'){console.error('Paste stats patch: damage model constants not found');return;}
 window.__pasteStatsV4=1;
-DMG_DEFAULT.atk=2176;DMG_DEFAULT.ab=285;DMG_DEFAULT.chi=8.3;
-{const i=DMG_FIELDS.findIndex(f=>f[0]==='atk');DMG_FIELDS[i]=['atk','Attack + average of Min/Max Attack (before boosts)',''];DMG_FIELDS.splice(i+1,0,['ab','Attack Bonus','']);const j=DMG_FIELDS.findIndex(f=>f[0]==='crit');DMG_FIELDS.splice(j+1,0,['chi','Critical Hit increase (already inside your Critical Hit total)','%']);}
-window.dmgModelBase=function(s){const back=s.side==='back',
- c=Math.min(0.5,Math.max(0,(s.crit+(back?s.backCrit:s.frontCrit)-s.critResist)/1000)),
- posAtk=back?s.backAtk:s.frontAtk,posDb=back?s.backDb:s.frontDb,
- A=((s.atk*(1+s.wdb/100))+(s.ab||0))*(1+s.ai/100)+s.pveAtk+s.bossAtk+posAtk+c*s.critAtk,
- pile=Math.max(0,1+(s.db+s.pveDb+s.bossDb-s.tol)/100),
- crit=c*(1.5+(s.cdb-s.critTol)/100)+(1-c),
- dbl=1+Math.max(0,s.double-s.doubleRes)/100,
- prf=1+0.075*Math.max(0,s.perfect)/100,
- p1=Math.min(1,0.2+s.multi/100),pn=Math.min(1,0.5+s.multi/100),E=p1+p1*pn+p1*pn*pn+p1*pn*pn*pn,mh=1+0.0575*E;
- return A*pile*(1+posDb/100)*crit*dbl*prf*mh*Math.pow(1+Math.min(200,Math.max(0,s.cs))/100,Math.min(100,Math.max(0,s.csEff))/100);};
-window.dmgApplyBase=function(s,name,v){const t={...s};switch(name){case 'Attack':t.atk+=v;break;case 'Attack Bonus':t.ab=(t.ab||0)+v;break;case 'Attack increase':t.ai+=v;break;case 'Might':t.ai+=0.1*v;break;case 'Weapon Damage Boost':t.wdb+=v;break;case 'Damage Boost':t.db+=v;break;case 'Critical Damage Boost':t.cdb+=v;break;case 'Critical Hit':t.crit+=v*(1+(t.chi||0)/100);break;case 'Critical Attack':t.critAtk+=v;break;case 'Front Attack':t.frontAtk+=v;break;case 'Back Attack':t.backAtk+=v;break;case 'Double Chance':t.double+=v;break;case 'Perfect Chance':t.perfect+=v;break;case 'Multi-hit Chance':t.multi+=v;break;case 'PvE Damage Boost':t.pveDb+=v;break;case 'Front Attack Damage Boost':t.frontDb+=v;break;case 'Back Attack Damage Boost':t.backDb+=v;break;case 'Combat Speed':t.cs+=v;break;}return t;};
 const MAP={'Attack Bonus':'ab','Attack increase':'ai','Weapon Damage Boost':'wdb','Damage Boost':'db','PvE Damage Boost':'pveDb','Boss Damage Boost':'bossDb','Critical Damage Boost':'cdb','Critical Hit':'crit','Critical Hit increase':'chi','Front Attack Critical Hit':'frontCrit','Back Attack Critical Hit':'backCrit','Critical Attack':'critAtk','PvE Attack':'pveAtk','Boss Attack':'bossAtk','Front Attack':'frontAtk','Back Attack':'backAtk','Front Attack Damage Boost':'frontDb','Back Attack Damage Boost':'backDb','Double Chance':'double','Multi-hit Chance':'multi','Perfect Chance':'perfect','Combat Speed':'cs'};
 const IDMAP={19:['ab',1],28:['db',.01],32:['wdb',.01],38:['critAtk',1],44:['cdb',.01],50:['bossAtk',1],56:['pveAtk',1],98:['backAtk',1],100:['backCrit',1],128:['crit',1],146:['multi',.01],282:['cs',.01],379:['pveDb',.01],425:['ai',.01],429:['chi',.01],442:['perfect',.01],443:['double',.01],520:['bossDb',.01],587:['frontAtk',1],589:['frontDb',.01],591:['frontCrit',1]};
 const SKILLS={gladiator:{11170000:['os','Overhead Slam'],11010000:['rb','Rending Blow'],11100000:['ru','Ruinous Blow']}};
