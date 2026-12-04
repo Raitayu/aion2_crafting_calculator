@@ -8,17 +8,11 @@
   window.dmgModelBase = function (s) {
     const r = oBase.apply(this, [{...s, critAtk: 0}]);
     const back = s.side === 'back';
-    const c = Math.min(0.5, Math.max(0, (s.crit + (back ? (s.backCrit || 0) : (s.frontCrit || 0)) - (s.critResist || 0)) / 1000));
+    const c = typeof window.dmgCritChance === 'function' ? window.dmgCritChance(s) : Math.min(0.5, Math.max(0, (s.crit + (back ? (s.backCrit || 0) : (s.frontCrit || 0)) - (s.critResist || 0)) / 1000));
     const ca = Number(s.critAtk) || 0;
-    return r + c * ca;
+    const g = Math.min(1, Math.max(0, Number(s.gcG) || 0));
+    return r + (g + (1 - g) * c) * ca;
   };
-  const oApply = typeof dmgApplyBase === 'function' ? dmgApplyBase : null;
-  if (oApply) {
-    window.dmgApplyBase = function (s, name, v) {
-      const t = oApply.apply(this, [s, name, v]);
-      if (name === 'Critical Attack') t.critAtk = (Number(t.critAtk) || 0) + (Number(v) || 0);
-      return t;
-    };
-  }
+  // Critical Attack lines are already added by the base model's dmgApplyBase; no second addition here.
 })();
 

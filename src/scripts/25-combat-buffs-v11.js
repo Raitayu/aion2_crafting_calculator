@@ -72,6 +72,7 @@
       Ab = ((b.atk * (1 + b.wdb / 100)) + (b.ab || 0)) * (1 + b.ai / 100) + b.pveAtk + b.bossAtk + (back ? b.backAtk : b.frontAtk), ca = b.critAtk || 0, cm = 1.5 + (b.cdb - b.critTol) / 100;
     return ((Ab + ca) * cm) / ((Ab + c * ca) * (c * cm + 1 - c));
   };
+  window.dmgCritChance = s => { const b = buffed(s), back = b.side === 'back'; return Math.min(0.5, Math.max(0, (b.crit + (back ? b.backCrit : b.frontCrit) - b.critResist) / 1000)); };
   const oSheet = window.dmgSheet;
   window.dmgSheet = function () {
     const s = oSheet.apply(this, arguments), t = totals();
