@@ -3,13 +3,6 @@
 window.__v12Saved = localStorage.getItem('aion2v12saved') === '1';
 window.__v12Apply = false;
 window.__v12LastRank = [];
-const oRank12 = window.dmgRank;
-window.dmgRank = function (...a) {
-  if (!window.__v12Apply) return window.__v12LastRank || [];
-  const r = oRank12.apply(this, a);
-  window.__v12LastRank = r;
-  return r;
-};
 function v12Inp(k, l, unit) {
   const s = dmgSheet();
   return '<label class="dmg-f"><span>' + esc(l) + (unit ? ' ' + unit : '') + '</span><input type="number" step="any" data-dmg="' + esc(k) + '" value="' + esc(String(Math.round((+s[k] || 0) * 100) / 100)) + '"></label>';

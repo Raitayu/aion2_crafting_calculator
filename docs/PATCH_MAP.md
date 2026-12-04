@@ -27,7 +27,7 @@ Made by `tools/patch_map.py`. Read-only overview of how the scripts in `src/scri
 | 19 | 09-upgrades-tab.js | 33.3 KB | 390 |
 | 20 | 10-upgrades-note-top.js | 0.9 KB | 22 |
 | 21 | 11-upgrades-open-soulbind.js | 3.9 KB | 98 |
-| 22 | 12-speed.js | 5.4 KB | 78 |
+| 22 | 12-roll-cache.js | 5.4 KB | 78 |
 | 23 | 13-passive-values.js | 3.4 KB | 57 |
 | 24 | 14-arcana-tab.js | 16.7 KB | 194 |
 | 25 | 15-char-page.js | 13.7 KB | 171 |

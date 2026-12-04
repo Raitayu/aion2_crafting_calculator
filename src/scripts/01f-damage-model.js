@@ -133,7 +133,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dat
  else{const def=CHAR_SLOTS.find(s=>s[0]===eq.slotPosName),pools=soulPools(),cls=c.profile?.className,classes=['Gladiator',...Object.keys(SOUL_CLASSES)],pool=soulPoolFor(pools[def[1]],def[1],classes.includes(cls)?cls:'Gladiator'),p=pool.find(x=>x[0]===nn);lines[idx]={name:nn,value:p?dmgMaxText(p[2]):''};dmgOvSet(eq.slotPos,{item:eq.name,lines});}
  dmgOvRefresh(msg);});
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.ovreset===undefined)return;dmgOvSet(t.dataset.ovreset,null);dmgOvRefresh('');});
-function dmgRank(){if(!window.__dmgWarm&&window.__dmgDefer)return window.__dmgDefer();const c=state.char;if(!c)return [];const s0=dmgSheet(),d0=dmgModel(s0),pools=soulPools(),cls=c.profile?.className,classes=['Gladiator',...Object.keys(SOUL_CLASSES)],out=[];
+function dmgRank(){
+ /* the ranking is calculated only after "Apply and calculate"; until then the last ranking is shown */
+ if(!window.__v12Apply)return window.__v12LastRank||[];
+ const r=dmgRankCompute();window.__v12LastRank=r;return r;}
+function dmgRankCompute(){const c=state.char;if(!c)return [];const s0=dmgSheet(),d0=dmgModel(s0),pools=soulPools(),cls=c.profile?.className,classes=['Gladiator',...Object.keys(SOUL_CLASSES)],out=[];
  for(const [sn,slot,label] of CHAR_SLOTS){if(!slot||!pools[slot])continue;const eq=c.equipment.find(e=>e.slotPosName===sn),it=eq&&c.items[eq.slotPos];if(!it||it.error)continue;
   const lines=dmgLines(it,eq);if(!lines.length)continue;
   const pool=soulPoolFor(pools[slot],slot,classes.includes(cls)?cls:'Gladiator'),on=new Set(lines.map(l=>l.name)),cand=(window.__soulV9?window.__soulV9.availEff(pool,on):pool.filter(p=>!on.has(p[0]))),W=cand.reduce((a,p)=>a+ +p[1],0);if(!W)continue;

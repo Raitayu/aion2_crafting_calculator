@@ -69,6 +69,14 @@
     return oShow.apply(this, arguments);
   };
   tryRestore();
+  // first paint: show the saved ranking (and refresh the Upgrades tab when it is open); this replaces the redraw script 00 used to trigger
+  if (state.char) {
+    const first = () => setTimeout(() => {
+      try { if (typeof renderChar === 'function') renderChar(); } catch (e) { console.error(e); }
+      try { const pg = document.getElementById('pUpg'); if (pg && !pg.hidden && window.__upg && window.__upg.render) window.__upg.render(); } catch (e) { }
+    }, 30);
+    if (document.readyState !== 'loading') first(); else document.addEventListener('DOMContentLoaded', first, { once: true });
+  }
 
   function ago(ms) {
     const m = Math.round((Date.now() - ms) / 60000);
