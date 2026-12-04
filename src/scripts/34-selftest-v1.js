@@ -1,0 +1,160 @@
+
+/*selftest-v1*/
+(function () {
+  if (window.selfTestV1) return;
+  if (typeof state === 'undefined') { console.error('Self-test NOT applied: state not found'); window.selfTestV1 = 'missing'; return; }
+  window.selfTestV1 = 1;
+
+  const SKIP = msg => { throw { skip: msg }; };
+  const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-6 : tol) * Math.max(1, Math.abs(a), Math.abs(b));
+  const M = s => window.dmgModelBase(s);
+  const base = () => {
+    if (typeof DMG_DEFAULT === 'undefined') SKIP('DMG_DEFAULT not found');
+    const s = { ...DMG_DEFAULT };
+    for (const k of ['ai', 'ab', 'chi', 'tol', 'critTol', 'gcG']) if (s[k] == null) s[k] = 0;
+    return s;
+  };
+  const critBase = () => ({ ...base(), crit: 1500, frontCrit: 10, backCrit: 10, critResist: 1200, gcG: 0 });
+  const missing = s => typeof DMG_FIELDS === 'undefined' ? [] : DMG_FIELDS.map(f => f[0]).filter(k => typeof s[k] !== 'number');
+  const need = (...fns) => { for (const f of fns) if (typeof window[f] !== 'function') SKIP(f + ' not found'); };
+
+  const FIELD = { 'Attack': 'atk', 'Attack increase': 'ai', 'Weapon Damage Boost': 'wdb', 'Damage Boost': 'db', 'Critical Damage Boost': 'cdb', 'Critical Attack': 'critAtk', 'Front Attack': 'frontAtk', 'Back Attack': 'backAtk', 'Double Chance': 'double', 'Perfect Chance': 'perfect', 'Multi-hit Chance': 'multi', 'PvE Damage Boost': 'pveDb', 'Front Attack Damage Boost': 'frontDb', 'Back Attack Damage Boost': 'backDb', 'Combat Speed': 'cs' };
+
+  const tests = [
+    ['Each stat line changes exactly its own field by the value (no double counting)', () => {
+      need('dmgApplyBase'); const s = base(), bad = [];
+      for (const [name, f] of Object.entries(FIELD)) {
+        const d = (window.dmgApplyBase(s, name, 10)[f] || 0) - (s[f] || 0);
+        if (!near(d, 10, 1e-9)) bad.push(name + ' gave ' + Math.round(d * 1e6) / 1e6 + ' instead of 10');
+      }
+      return bad.length ? bad.join('; ') : true;
+    }],
+    ['Removing a line (negative value) undoes it exactly', () => {
+      need('dmgApplyBase'); const s = base(), bad = [];
+      for (const [name, f] of Object.entries(FIELD)) {
+        const t = window.dmgApplyBase(window.dmgApplyBase(s, name, 25), name, -25);
+        if (!near(t[f] || 0, s[f] || 0, 1e-9)) bad.push(name);
+      }
+      return bad.length ? 'Not undone: ' + bad.join(', ') : true;
+    }],
+    ['Applying a line does not change the original sheet', () => {
+      need('dmgApplyBase'); const s = base(), snap = JSON.stringify(s);
+      for (const name of Object.keys(FIELD)) window.dmgApplyBase(s, name, 10);
+      return JSON.stringify(s) === snap ? true : 'The input sheet was modified';
+    }],
+    ['The model returns a finite positive number for the default sheet', () => {
+      need('dmgModelBase'); const s = base(), v = M(s);
+      if (Number.isFinite(v) && v > 0) return true;
+      const m = missing(s);
+      return 'Got ' + v + (m.length ? '. Fields missing from the test sheet: ' + m.join(', ') : '');
+    }],
+    ['More of any damage stat never lowers damage', () => {
+      need('dmgModelBase', 'dmgApplyBase'); const s = base(), b = M(s);
+      if (!Number.isFinite(b)) SKIP('model did not return a number'); const bad = [];
+      for (const name of Object.keys(FIELD)) { if (name === 'Combat Speed') continue; const v = M(window.dmgApplyBase(s, name, 10)); if (!(v >= b - 1e-9)) bad.push(name); }
+      return bad.length ? 'Damage went down for: ' + bad.join(', ') : true;
+    }],
+    ['Critical Attack is flat: the same extra damage whatever your Attack and Damage Boost are', () => {
+      need('dmgModelBase'); const s1 = critBase(), s2 = { ...critBase(), atk: 3600, db: 40, cdb: 30 };
+      const d = s => M({ ...s, critAtk: s.critAtk + 10 }) - M(s), d1 = d(s1), d2 = d(s2);
+      if (!Number.isFinite(d1) || !Number.isFinite(d2)) SKIP('model did not return a number');
+      if (!(d1 > 0)) return 'Critical Attack added nothing (' + d1 + ')';
+      return near(d1, d2) ? true : 'Extra damage differs: ' + d1 + ' vs ' + d2;
+    }],
+    ['Critical Attack scales in a straight line (20 gives double of 10)', () => {
+      need('dmgModelBase'); const s = critBase(), b = M(s), d10 = M({ ...s, critAtk: s.critAtk + 10 }) - b, d20 = M({ ...s, critAtk: s.critAtk + 20 }) - b;
+      if (!Number.isFinite(d10)) SKIP('model did not return a number');
+      return near(d20, 2 * d10) ? true : '10 gave ' + d10 + ' but 20 gave ' + d20;
+    }],
+    ['Critical Attack adds nothing when you cannot crit at all', () => {
+      need('dmgModelBase'); const s = { ...base(), crit: 0, frontCrit: 0, backCrit: 0, critResist: 99999, gcG: 0 };
+      const d = M({ ...s, critAtk: s.critAtk + 100 }) - M(s);
+      if (!Number.isFinite(d)) SKIP('model did not return a number');
+      return Math.abs(d) < 1e-9 ? true : 'Still added ' + d;
+    }],
+    ['Page title, version label and APP_VERSION agree', () => {
+      if (typeof APP_VERSION === 'undefined') SKIP('APP_VERSION not found');
+      const v = String(APP_VERSION), el = document.getElementById('ver'), bad = [];
+      if (!document.title.includes(v)) bad.push('title is "' + document.title + '"');
+      if (el && el.textContent.trim() !== v) bad.push('label shows ' + el.textContent.trim());
+      return bad.length ? 'Version ' + v + ' but ' + bad.join(', ') + '. Rebuild calculator.html, then reload.' : true;
+    }],
+    ['Every patch reports that it applied', () => {
+      const bad = [];
+      for (const k of Object.getOwnPropertyNames(window)) { if (!/V\d+$/.test(k)) continue; let v; try { v = window[k]; } catch (e) { continue; } if (typeof v === 'string') bad.push(k + ': ' + v); }
+      return bad.length ? bad.join('; ') : true;
+    }],
+    ['Saved settings in the browser are readable', () => {
+      const bad = [];
+      for (const k of ['aion9', 'aion2v12rank', 'aion2v1soultrack', 'aion2v1pricehist', 'aion2v1budget']) { const raw = localStorage.getItem(k); if (raw == null) continue; try { JSON.parse(raw); } catch (e) { bad.push(k); } }
+      return bad.length ? 'Unreadable: ' + bad.join(', ') : true;
+    }],
+    ['Budget amounts understand K, M and B', () => {
+      if (!window.__bf || !window.__bf.parseAmount) SKIP('budget filter not loaded'); const p = window.__bf.parseAmount, bad = [];
+      for (const [s, v] of [['100K', 1e5], ['1.7M', 1.7e6], ['1,7M', 1.7e6], ['2B', 2e9], ['1,500,000', 1.5e6], ['', 0]]) if (p(s) !== v) bad.push(s + ' gave ' + p(s));
+      if (!Number.isNaN(p('abc'))) bad.push('abc was accepted');
+      return bad.length ? bad.join('; ') : true;
+    }],
+    ['Soulbind pools add up to about 100%', () => {
+      const sp = typeof soulPools === 'function' ? soulPools : (typeof window.soulPools === 'function' ? window.soulPools : null);
+      if (!sp) SKIP('soulPools not found');
+      const pools = sp(), bad = [];
+      for (const [slot, arr] of Object.entries(pools)) {
+        if (!Array.isArray(arr)) continue;
+        const sum = arr.reduce((a, p) => a + (parseFloat(String(p[1]).replace(',', '.')) || 0), 0);
+        if (Math.abs(sum - 100) > 0.5) bad.push(slot + ' = ' + Math.round(sum * 100) / 100 + '%');
+      }
+      if (bad.length) throw { warn: bad.join('; ') };
+      return true;
+    }]
+  ];
+
+  function run() {
+    const res = [];
+    for (const [name, fn] of tests) {
+      try { const r = fn(); res.push(r === true ? { n: name, s: 'pass' } : { n: name, s: 'fail', m: String(r) }); }
+      catch (e) { res.push(e && e.skip ? { n: name, s: 'skip', m: e.skip } : e && e.warn ? { n: name, s: 'warn', m: e.warn } : { n: name, s: 'fail', m: 'Error: ' + (e && e.message || e) }); }
+    }
+    return res;
+  }
+  window.runSelfTest = run;
+  const report = res => {
+    const c = k => res.filter(r => r.s === k).length;
+    return 'Planner self-test, version ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?') + ': ' + c('pass') + ' passed, ' + c('fail') + ' failed, ' + c('warn') + ' warnings, ' + c('skip') + ' skipped\n' +
+      res.map(r => '[' + r.s.toUpperCase() + '] ' + r.n + (r.m ? ': ' + r.m : '')).join('\n');
+  };
+
+  const esc2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const css = document.createElement('style');
+  css.textContent = '#stBtn2{position:fixed;left:228px;bottom:12px;z-index:9998;background:#101925;color:#e8c577;border:1px solid #344155;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;opacity:.85}#stBtn2:hover{opacity:1;border-color:#e8c577}#stBtn2.bad{border-color:#ff6a5f;color:#ff8a80}' +
+    '#stBox2{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}#stBox2[hidden]{display:none}' +
+    '#stIn2{background:#141d2a;color:#e5eaf2;border:1px solid #344155;border-radius:14px;width:min(820px,94vw);max-height:88vh;overflow:auto;padding:16px 20px}#stIn2 h3{margin:0 0 6px;color:#e8c577}#stIn2 table{border-collapse:collapse;width:100%;font-size:12.5px}#stIn2 td{padding:4px 8px;border-bottom:1px solid #26344a;text-align:left;vertical-align:top}' +
+    '#stIn2 .p{color:#8fd694}#stIn2 .f{color:#ff8a80;font-weight:700}#stIn2 .w{color:#ffc77a}#stIn2 .s{color:#aab6c9}';
+  document.head.appendChild(css);
+  const btn = document.createElement('button');
+  btn.id = 'stBtn2'; btn.type = 'button'; btn.textContent = 'Self-test';
+  const box = document.createElement('div');
+  box.id = 'stBox2'; box.hidden = true; box.innerHTML = '<div id="stIn2"></div>';
+  document.body.appendChild(btn); document.body.appendChild(box);
+
+  let last = [];
+  function show() {
+    last = run();
+    const fails = last.filter(r => r.s === 'fail').length, label = { pass: 'PASS', fail: 'FAIL', warn: 'WARN', skip: 'SKIP' }, cls = { pass: 'p', fail: 'f', warn: 'w', skip: 's' };
+    btn.className = fails ? 'bad' : '';
+    box.firstChild.innerHTML = '<h3>Self-test</h3><div class="muted">' + esc2(report(last).split('\n')[0]) + '</div>' +
+      '<table>' + last.map(r => '<tr><td class="' + cls[r.s] + '">' + label[r.s] + '</td><td>' + esc2(r.n) + (r.m ? '<div class="' + cls[r.s] + '">' + esc2(r.m) + '</div>' : '') + '</td></tr>').join('') + '</table>' +
+      '<p class="muted">Skipped tests were not run because a part they need is not in this version. They are not failures. Press Copy report and paste it to get help with a failure.</p>' +
+      '<div style="margin-top:12px;text-align:right"><button type="button" data-st2="run">Run again</button> <button type="button" data-st2="copy">Copy report</button> <button type="button" data-st2="close">Close</button></div>';
+  }
+  btn.onclick = () => { show(); box.hidden = false; };
+  box.addEventListener('click', e => {
+    const t = e.target;
+    if (t === box) { box.hidden = true; return; }
+    const a = t && t.dataset && t.dataset.st2;
+    if (a === 'close') box.hidden = true;
+    else if (a === 'run') show();
+    else if (a === 'copy') { const txt = report(last); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { t.textContent = 'Copied'; }, () => prompt('Copy this report:', txt)); }
+  });
+  setTimeout(() => { try { const r = run(); console.log(report(r)); if (r.some(x => x.s === 'fail')) btn.className = 'bad'; } catch (e) { console.error(e); } }, 2500);
+})();
