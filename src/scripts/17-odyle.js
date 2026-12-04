@@ -126,16 +126,8 @@
   const bar = (document.getElementById('tabH') || document.getElementById('tabP') || {}).parentElement;
   const btn = document.createElement('button'); btn.id = 'tabD'; btn.className = 'tab'; btn.textContent = 'Odyle Morphing';
   if (bar) { const dv = document.createElement('span'); dv.className = 'tab-divider'; dv.setAttribute('aria-hidden', 'true'); bar.appendChild(dv); bar.appendChild(btn); }
-  const panels = () => [...host.children].filter(e => e !== panel && /^p[A-Z]/.test(e.id || ''));
-  function showMine() {
-    panels().forEach(p => p.hidden = true);
-    (bar ? bar.querySelectorAll('.tab') : []).forEach(b => b.classList.toggle('on', b === btn));
-    panel.hidden = false; render();
-  }
-  btn.onclick = showMine;
-  if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b !== btn) { panel.hidden = true; btn.classList.remove('on'); } });
-  const orig = window.showTab;
-  if (typeof orig === 'function') window.showTab = function () { panel.hidden = true; btn.classList.remove('on'); return orig.apply(this, arguments); };
+  btn.onclick = () => showTab('D');
+  registerTab({ key: 'D', panel: 'pOdyle', button: 'tabD', onShow: render });
   const srv = document.getElementById('server');
   if (srv) srv.addEventListener('change', () => { if (!panel.hidden) setTimeout(render, 0); });
 })();

@@ -3,7 +3,23 @@ function isNewer(a,b){const x=verParts(a),y=verParts(b);if(!x||!y)return false;f
 function showBanner(){const l=state.ui.latest,el=$('update');if(!l||!isNewer(l.tag,APP_VERSION)||state.ui.dismissed===l.tag){el.hidden=true;return;}el.hidden=false;el.innerHTML=`<b>Update available:</b> version ${esc(String(verParts(l.tag).join('.')))} (you have ${esc(APP_VERSION)}). <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Open the release page to download it</a> <button id="udismiss">Dismiss</button><br><span class="muted">Download the new version from the release page and replace your old copy. Your saved data stays in the browser.</span>`;$('udismiss').onclick=()=>{state.ui.dismissed=l.tag;save();showBanner();};}
 async function checkUpdate(manual){const st=$('ustatus'),b=$('ucheck');if(manual){b.disabled=true;st.textContent='Checking…';}try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('GitHub answered HTTP '+r.status);const o=await r.json();if(!o||typeof o.tag_name!=='string'||typeof o.html_url!=='string'||!/^https:\/\/github\.com\//.test(o.html_url))throw Error('Unexpected response');state.ui.latest={tag:o.tag_name,url:o.html_url};state.ui.lastCheck=Date.now();if(manual)state.ui.dismissed='';save();showBanner();if(manual)st.textContent=isNewer(o.tag_name,APP_VERSION)?'A newer version is available.':'You have the latest version ('+APP_VERSION+').';}catch(e){if(manual)st.textContent='Could not check for updates: '+e.message;}finally{b.disabled=false;}}
 $('ucheck').onclick=()=>checkUpdate(true);
-function showTab(n){if(!['P','M','O','K','S','L','C','H'].includes(n))n='P';$('pPlanner').hidden=n!=='P';$('pMat').hidden=n!=='M';$('pOwned').hidden=n!=='O';$('pCook').hidden=n!=='K';$('pSoul').hidden=n!=='S';$('pPools').hidden=n!=='L';$('pCraft').hidden=n!=='C';$('pChar').hidden=n!=='H';for(const t of ['P','M','O','K','S','L','C','H'])$('tab'+t).classList.toggle('on',n===t);state.ui.tab=n;save();if(n==='M')renderMat();if(n==='O')renderOwned();if(n==='K')renderCook();if(n==='S')renderSoul();if(n==='L'&&!poolDirty)syncSoulEditor();if(n==='C')renderCrafts();if(n==='H')renderChar();}
+/* Tabs: one entry per tab. A script that adds a tab calls registerTab() once and showTab() does the rest.
+   persist: remembered for the next visit.  before: runs before the switch.  onShow: runs after it. */
+const TABS=[
+ {key:'P',panel:'pPlanner',button:'tabP',persist:true},
+ {key:'M',panel:'pMat',button:'tabM',persist:true,onShow:()=>renderMat()},
+ {key:'O',panel:'pOwned',button:'tabO',persist:true,onShow:()=>renderOwned()},
+ {key:'K',panel:'pCook',button:'tabK',persist:true,onShow:()=>renderCook()},
+ {key:'S',panel:'pSoul',button:'tabS',persist:true,onShow:()=>renderSoul()},
+ {key:'L',panel:'pPools',button:'tabL',persist:true,onShow:()=>{if(!poolDirty)syncSoulEditor();}},
+ {key:'C',panel:'pCraft',button:'tabC',persist:true,onShow:()=>renderCrafts()},
+ {key:'H',panel:'pChar',button:'tabH',persist:true,onShow:()=>renderChar()}];
+function registerTab(t){TABS.push({persist:false,...t});}
+function showTab(n){const tab=TABS.find(t=>t.key===n)||TABS[0];
+ if(tab.before)tab.before();
+ for(const t of TABS){const p=document.getElementById(t.panel),b=document.getElementById(t.button);if(p)p.hidden=t!==tab;if(b)b.classList.toggle('on',t===tab);}
+ if(tab.persist){state.ui.tab=tab.key;save();}
+ if(tab.onShow)tab.onShow();}
 function setSel(id,v){const el=$(id);if([...el.options].some(o=>o.value===String(v)))el.value=String(v);else el.selectedIndex=0;return el.value;}
 function syncFees(){for(const p of ['o','c','k']){$(p+'fee').value=state.ui.fee;$(p+'reg').value=state.ui.reg;}}
 function applyUI(){const u=state.ui;u.ccat=setSel('ccat',u.ccat);u.csort=setSel('csort',u.csort);u.ogroup=setSel('ogroup',u.ogroup);u.osort=setSel('osort',u.osort);u.kgroup=setSel('kgroup',u.kgroup);u.ksort=setSel('ksort',u.ksort);$('osearch').value=u.osearch||'';$('oonly').checked=!!u.oonly;$('konly').checked=!!u.konly;$('kchance').value=u.kchance;syncFees();}

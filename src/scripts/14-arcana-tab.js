@@ -177,17 +177,7 @@
     document.getElementById('acout').innerHTML = h;
   }
   dom();
-  const prev = window.showTab;
-  window.showTab = function (n) {
-    const a = document.getElementById('pArc'), tb = document.getElementById('tabA');
-    if (n === 'A') {
-      for (const id of ['pPlanner', 'pMat', 'pOwned', 'pCook', 'pSoul', 'pPools', 'pCraft', 'pChar', 'pUpg']) { const e = document.getElementById(id); if (e) e.hidden = true; }
-      for (const t of ['P', 'M', 'O', 'K', 'S', 'L', 'C', 'H', 'U']) { const b = document.getElementById('tab' + t); if (b) b.classList.remove('on'); }
-      if (a) a.hidden = false; if (tb) tb.classList.add('on'); render(); return;
-    }
-    if (a) a.hidden = true; if (tb) tb.classList.remove('on');
-    return prev.apply(this, arguments);
-  };
+  registerTab({ key: 'A', panel: 'pArc', button: 'tabA', onShow: render });
   window.__arcana = { calc, hyper, gainStates, cardsFor };
 })();
 

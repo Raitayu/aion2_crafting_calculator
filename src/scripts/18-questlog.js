@@ -254,15 +254,8 @@
   const bar = (document.getElementById('tabH') || document.getElementById('tabP') || {}).parentElement;
   const btn = document.createElement('button'); btn.id = 'tabQ'; btn.className = 'tab'; btn.textContent = 'Server vs World Market';
   if (bar) { const dv = document.createElement('span'); dv.className = 'tab-divider'; dv.setAttribute('aria-hidden', 'true'); bar.appendChild(dv); bar.appendChild(btn); }
-  function showMine() {
-    [...host.children].filter(e => e !== panel && /^p[A-Z]/.test(e.id || '')).forEach(p => p.hidden = true);
-    (bar ? bar.querySelectorAll('.tab') : []).forEach(b => b.classList.toggle('on', b === btn));
-    panel.hidden = false; renderCmp();
-  }
-  btn.onclick = showMine;
-  if (bar) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b !== btn) { panel.hidden = true; btn.classList.remove('on'); } });
-  const orig = window.showTab;
-  if (typeof orig === 'function') window.showTab = function () { panel.hidden = true; btn.classList.remove('on'); return orig.apply(this, arguments); };
+  btn.onclick = () => showTab('Q');
+  registerTab({ key: 'Q', panel: 'pQlCmp', button: 'tabQ', onShow: renderCmp });
 
   if (state.ui.feeBackup && !isW(server)) apply();
 })();

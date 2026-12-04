@@ -63,11 +63,7 @@
     if (window.__v12Apply && Array.isArray(r) && r.length && r !== lastSaved) persist(r);
     return r;
   };
-  const oShow = window.showTab;
-  window.showTab = function (n) {
-    if (n === 'U') tryRestore();
-    return oShow.apply(this, arguments);
-  };
+  { const t = TABS.find(x => x.key === 'U'); if (t) t.before = tryRestore; }
   tryRestore();
   // first paint: show the saved ranking (and refresh the Upgrades tab when it is open); this replaces the redraw script 00 used to trigger
   if (state.char) {

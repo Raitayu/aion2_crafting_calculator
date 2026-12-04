@@ -364,18 +364,7 @@
   }
 
   ensureDom();
-  const origShow = window.showTab;
-  window.showTab = function (n) {
-    const u = document.getElementById('pUpg'), tb = document.getElementById('tabU');
-    if (n === 'U') {
-      for (const id of ['pPlanner', 'pMat', 'pOwned', 'pCook', 'pSoul', 'pPools', 'pCraft', 'pChar']) { const e = document.getElementById(id); if (e) e.hidden = true; }
-      for (const t of ['P', 'M', 'O', 'K', 'S', 'L', 'C', 'H']) { const b = document.getElementById('tab' + t); if (b) b.classList.remove('on'); }
-      if (u) u.hidden = false; if (tb) tb.classList.add('on');
-      render(); return;
-    }
-    if (u) u.hidden = true; if (tb) tb.classList.remove('on');
-    return origShow.apply(this, arguments);
-  };
+  registerTab({ key: 'U', panel: 'pUpg', button: 'tabU', onShow: render });
   const origApply = window.applySnapshot;
   window.applySnapshot = function (items, wanted, sid) {
     try {
