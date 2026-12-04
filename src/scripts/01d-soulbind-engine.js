@@ -1,6 +1,6 @@
 const soulPools=()=>({...SOUL_BUILTIN,...state.soulPools});
 const pct=x=>(x*100).toLocaleString('en-US',{maximumFractionDigits:x<0.1?3:2})+'%';
-function soulSim(w,start,t,policy,fixedPos,runs,allowed){const m=w.length,W=w.reduce((a,b)=>a+b,0),res=new Array(runs);for(let r=0;r<runs;r++){const cur=start.slice(),used=new Uint8Array(m);cur.forEach(i=>used[i]=1);let excl=cur.reduce((s,i)=>s+w[i],0),att=0;while(att<50000){att++;let li=fixedPos;if(policy==='low'){li=allowed[0];for(const k of allowed)if(w[cur[k]]<w[cur[li]]-1e-12)li=k;}let x=-1,rr=Math.random()*(W-excl),last=-1;for(let i=0;i<m;i++){if(used[i])continue;last=i;rr-=w[i];if(rr<0){x=i;break;}}if(x<0)x=last;if(x===t)break;used[cur[li]]=0;used[x]=1;excl+=w[x]-w[cur[li]];cur[li]=x;}res[r]=att;}
+function soulSimPlain(w,start,t,policy,fixedPos,runs,allowed){const m=w.length,W=w.reduce((a,b)=>a+b,0),res=new Array(runs);for(let r=0;r<runs;r++){const cur=start.slice(),used=new Uint8Array(m);cur.forEach(i=>used[i]=1);let excl=cur.reduce((s,i)=>s+w[i],0),att=0;while(att<50000){att++;let li=fixedPos;if(policy==='low'){li=allowed[0];for(const k of allowed)if(w[cur[k]]<w[cur[li]]-1e-12)li=k;}let x=-1,rr=Math.random()*(W-excl),last=-1;for(let i=0;i<m;i++){if(used[i])continue;last=i;rr-=w[i];if(rr<0){x=i;break;}}if(x<0)x=last;if(x===t)break;used[cur[li]]=0;used[x]=1;excl+=w[x]-w[cur[li]];cur[li]=x;}res[r]=att;}
 res.sort((a,b)=>a-b);const q=f=>res[Math.min(runs-1,Math.floor(f*runs))];return{mean:res.reduce((a,b)=>a+b,0)/runs,median:q(0.5),p90:q(0.9),p99:q(0.99)};}
 const soulKey=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^crit(hit|damageboost)$/,'critical$1');
 const soulBis={weapon:'Combat Speed|Weapon Damage Boost|Damage Boost|Might|Attack|Multi-hit Chance|Precision|Accuracy|Critical Hit',helm:'Double Chance|Attack Increase|Accuracy|Critical Hit|Attack',shoulders:'Double Chance|Critical Damage Boost|Accuracy|Critical Hit|Attack',chest:'Damage Boost|Accuracy|Critical Hit|Attack',legs:'Attack Increase|Damage Tolerance|Accuracy|Critical Hit|Attack',cloak:'Double Chance|Attack Increase|Accuracy|Critical Hit|Attack',gloves:'Combat Speed|Accuracy|Critical Hit|Attack',boots:'Move Speed|Accuracy|Critical Hit|Attack',earring:'Move Speed|Might|Accuracy|Critical Hit|Precision|Attack',necklace:'Combat Speed|Might|Accuracy|Critical Hit|Precision|Attack',rings:'Might'};
@@ -24,7 +24,7 @@ function soulGroup(slot,stat,range){const k=soulKey(slot),alias={guard:'weapon',
 function soulOptions(entries,slot){return ['BIS Lines','Bad Lines','Abilities','Passives'].map(g=>{const rows=entries.filter(([n,r])=>soulGroup(slot,n,r)===g).sort((a,b)=>soulLabel(slot,a[0]).localeCompare(soulLabel(slot,b[0]),undefined,{numeric:true}));return rows.length?`<optgroup label="${g}">${rows.map(([n, ,value,label,w])=>`<option value="${esc(value)}">${esc((label===n?soulLabel(slot,n):label.endsWith(n)?label.slice(0,label.length-n.length)+soulLabel(slot,n):label)+(w!=null&&isFinite(+w)?' — '+pct(+w/100):''))}</option>`).join('')}</optgroup>`:'';}).join('');}
 
 function soulLabel(slot,n){return n;}
-function soulOutcome(pool,lines,locked,targets){
+function soulOutcomeBase(pool,lines,locked,targets){
  const current=lines.filter(Boolean), have=new Set(current), wanted=new Set(targets);
  if(have.size!==current.length)return {message:'A stat is on two lines. Correct the duplicate to see odds.'};
  if(!current.length)return {message:'Enter at least one current line.'};
@@ -62,28 +62,43 @@ function fodderGroups(){const f=state.fodder?.[server]||(String(server)==='12317
 function fodderAt(){const f=state.fodder?.[server]||(String(server)==='12317'?FODDER_BUNDLED:null);return f?.at||'';}
 function fodderChoice(){const g=fodderGroups(),u=state.ui.fodderSrc;if(u===''||(u&&g[u]))return u;const k=Object.keys(g);return k.includes('All')?'All':(k[0]||'');}
 const SOUL_RUNS_CACHE=new Map();
-function soulRuns(pool,lines,locked,targets){
- const key=JSON.stringify([pool.map(p=>p[0]+':'+p[1]),lines,locked,targets]);
- if(SOUL_RUNS_CACHE.has(key))return SOUL_RUNS_CACHE.get(key);
- const names=pool.map(p=>p[0]),w=pool.map(p=>+p[1]),m=w.length,W=w.reduce((a,b)=>a+b,0),at=new Map(names.map((n,i)=>[n,i]));
- const cur=lines.map(n=>n&&at.has(n)?at.get(n):-1),tgt=new Set(targets.filter(n=>at.has(n)).map(n=>at.get(n)));
- const cand=[];lines.forEach((n,i)=>{if(cur[i]>=0&&!locked.includes(i)&&!tgt.has(cur[i]))cand.push(i);});
- let res=null;
- if(cand.length&&tgt.size&&m){
-  const runs=6000;let seed=20261119;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-  res=new Uint32Array(runs);
-  for(let r=0;r<runs;r++){const c=cur.slice(),used=new Uint8Array(m);let excl=0;for(const i of c)if(i>=0){used[i]=1;excl+=w[i];}
-   let att=0;
-   while(att<50000){att++;let li=cand[0];for(const k of cand)if(w[c[k]]<w[c[li]]-1e-12)li=k;
-    let x=-1,rr=rnd()*(W-excl),last=-1;for(let i=0;i<m;i++){if(used[i])continue;last=i;rr-=w[i];if(rr<0){x=i;break;}}
-    if(x<0)x=last;if(x<0||tgt.has(x))break;
-    used[c[li]]=0;used[x]=1;excl+=w[x]-w[c[li]];c[li]=x;}
-   res[r]=att;}
-  res.sort();
- }
- if(SOUL_RUNS_CACHE.size>12)SOUL_RUNS_CACHE.delete(SOUL_RUNS_CACHE.keys().next().value);
- SOUL_RUNS_CACHE.set(key,res);return res;
+function soulRuns(pool, lines, locked, targets) {
+  const { eff, catsOf, draw, mulberry } = SOUL_V9;
+  const key = 'v9' + JSON.stringify([pool.map(p => [p[0], p[1], p[2]]), lines, locked, targets]);
+  if (SOUL_RUNS_CACHE.has(key)) return SOUL_RUNS_CACHE.get(key);
+  const names = pool.map(p => p[0]), w = pool.map(p => Number(p[1])), cat = catsOf(pool), m = w.length;
+  const at = new Map(names.map((n, i) => [n, i]));
+  const cur = lines.map(n => (at.has(n) ? at.get(n) : -1));
+  const tgt = new Set(targets.filter(n => at.has(n)).map(n => at.get(n)));
+  const cand = [];
+  lines.forEach((n, i) => { if (cur[i] >= 0 && !locked.includes(i) && !tgt.has(cur[i])) cand.push(i); });
+  let res = null;
+  if (cand.length && tgt.size) {
+    const runs = 6000, rnd = mulberry(20261119);
+    res = new Uint32Array(runs);
+    const e = new Float64Array(m);
+    for (let r = 0; r < runs; r++) {
+      const c = cur.slice(), used = new Uint8Array(m);
+      for (const i of c) if (i >= 0) used[i] = 1;
+      let att = 0;
+      while (att < 50000) {
+        att++;
+        let li = cand[0];
+        for (const k of cand) if (w[c[k]] < w[c[li]] - 1e-12) li = k;
+        const tot = eff(w, cat, used, e);
+        const x = draw(e, tot, rnd);
+        if (x < 0 || tgt.has(x)) break;
+        used[c[li]] = 0; used[x] = 1; c[li] = x;
+      }
+      res[r] = att;
+    }
+    res.sort();
+  }
+  if (SOUL_RUNS_CACHE.size > 12) SOUL_RUNS_CACHE.delete(SOUL_RUNS_CACHE.keys().next().value);
+  SOUL_RUNS_CACHE.set(key, res);
+  return res;
 }
+
 function soulCostInfo(){const u=state.ui,S=Math.max(0,Math.floor(+u.syncStones||0)),ch=fodderChoice();let P=null;
  if(ch)P=Math.round(fodderGroups()[ch].avg);
  else if(u.fodderPrice!==undefined&&u.fodderPrice!==''&&valid(u.fodderPrice))P=+u.fodderPrice;
@@ -115,4 +130,126 @@ function soulCostPanel(){const u=state.ui,sel=$('scitem'),f=$('scfodder'),st=$('
  if(document.activeElement!==st)st.value=u.syncStones??'';
  const info=$('scinfo');if(info){const gi=ch?g[ch]:null;
   info.innerHTML=gi?`Based on the ${gi.used} lowest prices among ${gi.n} Unique ${FODDER_PLURAL[ch]||ch.toLowerCase()} currently listed${fodderAt()?' (captured '+esc(dt(fodderAt()))+')':''}: `+gi.low.map(([n,p])=>esc(n)+' '+fmt(p)).join(' · '):(keys.length?'':'No prices for the Unique items on this server yet. Click Fetch prices.');}
+}
+
+// ---- Soulbind redistribution (folded in from the former scripts 06 and 07)
+// A line already on the item gives its chance evenly to the other options of the same kind:
+// stats -> other stats, skills/passives -> other skills/passives.
+const SOUL_V9 = (() => {
+  const isSkillRange = r => /^\s*Lv\.?/i.test(String(r == null ? '' : r));
+  const catsOf = pool => pool.map(p => (isSkillRange(p[2]) ? 1 : 0));
+  function eff(w, cat, used, out) {
+    const uw = [0, 0], un = [0, 0], tn = [0, 0];
+    for (let i = 0; i < w.length; i++) {
+      tn[cat[i]]++;
+      if (used[i]) { uw[cat[i]] += w[i]; un[cat[i]]++; }
+    }
+    const add = [0, 1].map(c => (tn[c] - un[c] > 0 ? uw[c] / (tn[c] - un[c]) : 0));
+    let tot = 0;
+    for (let i = 0; i < w.length; i++) { out[i] = used[i] ? 0 : w[i] + add[cat[i]]; tot += out[i]; }
+    return tot;
+  }
+  function draw(e, tot, rnd) {
+    let rr = rnd() * tot, last = -1;
+    for (let i = 0; i < e.length; i++) {
+      if (e[i] <= 0) continue;
+      last = i; rr -= e[i];
+      if (rr < 0) return i;
+    }
+    return last;
+  }
+  function mulberry(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function availEff(pool, names) {
+    const w = pool.map(p => Number(p[1])), cat = catsOf(pool), e = new Float64Array(w.length);
+    const used = pool.map(p => (names.has(p[0]) ? 1 : 0));
+    eff(w, cat, used, e);
+    const out = [];
+    pool.forEach((p, i) => { if (!used[i]) out.push([p[0], e[i], p[2]]); });
+    return out;
+  }
+  function single(pool, idxs, ti) {
+    const w = pool.map(p => Number(p[1])), cat = catsOf(pool), e = new Float64Array(w.length);
+    const used = new Uint8Array(w.length);
+    idxs.forEach(i => { used[i] = 1; });
+    const tot = eff(w, cat, used, e);
+    return tot > 0 ? e[ti] / tot : 0;
+  }
+  // best-case table: the k highest-chance options of the same kind sit on the item
+  function best(pool, ti, k) {
+    const w = pool.map(p => Number(p[1])), cat = catsOf(pool), e = new Float64Array(w.length);
+    const same = [];
+    w.forEach((x, i) => { if (i !== ti && cat[i] === cat[ti]) same.push(i); });
+    same.sort((a, b) => w[b] - w[a]);
+    const top = same.slice(0, Math.max(0, Math.min(k, same.length)));
+    const used = new Uint8Array(w.length);
+    top.forEach(i => { used[i] = 1; });
+    const tot = eff(w, cat, used, e);
+    return { p: tot > 0 ? e[ti] / tot : 0, top };
+  }
+  return { eff, catsOf, availEff, single, best, draw, mulberry };
+})();
+window.__soulV9 = SOUL_V9;
+
+function soulPoolsNow() {
+  const out = [];
+  const add = (slot, cls) => {
+    try {
+      const all = typeof soulPools === 'function' ? soulPools() : soulPools;
+      if (all && all[slot]) out.push(soulPoolFor(all[slot], slot, cls));
+    } catch (e) {}
+  };
+  try { add(state.soul.slot, state.soul.className); } catch (e) {}
+  try { add(state.soulUpgrades.slot, state.soul.className); } catch (e) {}
+  return out;
+}
+
+function soulSim(w, start, t, policy, fixedPos, runs, allowed) {
+  const { eff, catsOf, draw } = SOUL_V9;
+  const pool = soulPoolsNow().find(p => p.length === w.length && p.every((r, i) => Math.abs(Number(r[1]) - w[i]) < 1e-9));
+  if (!pool) return soulSimPlain.apply(this, arguments);
+  const cat = catsOf(pool), m = w.length, e = new Float64Array(m), res = new Array(runs);
+  for (let r = 0; r < runs; r++) {
+    const cur = start.slice(), used = new Uint8Array(m);
+    cur.forEach(i => { used[i] = 1; });
+    let att = 0;
+    while (att < 50000) {
+      att++;
+      let li = fixedPos;
+      if (policy === 'low') {
+        li = allowed[0];
+        for (const k of allowed) if (w[cur[k]] < w[cur[li]] - 1e-12) li = k;
+      }
+      const tot = eff(w, cat, used, e);
+      const x = draw(e, tot, Math.random);
+      if (x < 0 || x === t) break;
+      used[cur[li]] = 0; used[x] = 1; cur[li] = x;
+    }
+    res[r] = att;
+  }
+  res.sort((a, b) => a - b);
+  const q = f => res[Math.min(runs - 1, Math.floor(f * runs))];
+  return { mean: res.reduce((a, b) => a + b, 0) / runs, median: q(0.5), p90: q(0.9), p99: q(0.99) };
+}
+
+function soulOutcome(pool, lines, locked, targets) {
+  const { eff, catsOf } = SOUL_V9;
+  const o = soulOutcomeBase.apply(this, arguments);
+  if (!o || o.message || !o.hits) return o;
+  const w = pool.map(p => Number(p[1])), cat = catsOf(pool), e = new Float64Array(w.length);
+  const have = new Set(lines.filter(Boolean));
+  const used = pool.map(p => (have.has(p[0]) ? 1 : 0));
+  const tot = eff(w, cat, used, e);
+  const hitNames = new Set(o.hits.map(h => h[0]));
+  let s = 0;
+  pool.forEach((p, i) => { if (hitNames.has(p[0])) s += e[i]; });
+  o.p = tot > 0 ? s / tot : 0;
+  return o;
 }
