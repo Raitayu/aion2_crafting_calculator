@@ -15,6 +15,7 @@ window.dmgRollout=function(pool,lines,first,K,runs,s0){
  const d0=dmgModel(s0),W=new Map(pool.map(p=>[p[0],+p[1]]));
  const maxOf=new Map(pool.map(p=>[p[0],dmgMax(p[2])])),isSk=new Map(pool.map(p=>[p[0],dmgIsSkill(p[0])]));
  const init=lines.map(l=>({name:l.name,v:dmgLineVal(pool,l.name,l.value)}));
+ const wArr=pool.map(p=>+p[1]),catArr=SOUL_V9.catsOf(pool),eArr=new Float64Array(pool.length),used=new Uint8Array(pool.length),idxOf=new Map(pool.map((p,i)=>[p[0],i]));
  let sumG=0,up=0;
  for(let r=0;r<runs;r++){const rnd=dmgRng(7919*(r+1));
   const cur=init.map(l=>({name:l.name,v:l.v}));let s=s0;
@@ -22,8 +23,9 @@ window.dmgRollout=function(pool,lines,first,K,runs,s0){
    let idx;
    if(k===0)idx=first;else{let best=1e9,bw=1e9;idx=0;const dn=dmgModel(s);
     for(let i=0;i<cur.length;i++){const l=cur[i];if(dmgLocked(s,l.name))continue;const without=Number.isFinite(l.v)?dmgApply(s,l.name,-l.v):s,worth=dn/dmgModel(without)-1,w=W.get(l.name)??0;if(worth<best-1e-9||(Math.abs(worth-best)<=1e-9&&w<bw)){best=worth;bw=w;idx=i;}}if(best>=1e9)break;}
-   let tot=0;const av=[];for(const p of pool){let on=false;for(let i=0;i<cur.length;i++)if(cur[i].name===p[0]){on=true;break;}if(!on){av.push(p);tot+=+p[1];}}if(!tot)break;
-   let x=rnd()*tot,pick=av[av.length-1];for(const p of av){x-=+p[1];if(x<0){pick=p;break;}}
+   used.fill(0);for(let i=0;i<cur.length;i++){const j=idxOf.get(cur[i].name);if(j!==undefined)used[j]=1;}
+   const tot=SOUL_V9.eff(wArr,catArr,used,eArr);if(!(tot>0))break;
+   let x=rnd()*tot,pi=-1,li=-1;for(let i=0;i<wArr.length;i++){if(used[i])continue;li=i;x-=eArr[i];if(x<0){pi=i;break;}}const pick=pool[pi<0?li:pi];
    const old=cur[idx];if(Number.isFinite(old.v))s=dmgApply(s,old.name,-old.v);
    const m=isSk.get(pick[0])?1:maxOf.get(pick[0]);cur[idx]={name:pick[0],v:Number.isFinite(m)?m:NaN};if(Number.isFinite(m))s=dmgApply(s,pick[0],m);}
   const g=dmgModel(s)/d0-1;sumG+=g;if(g>1e-9)up++;}
