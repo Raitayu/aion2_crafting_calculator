@@ -83,8 +83,10 @@
   };
 
   const oBase = window.dmgModelBase;
+  // Critical Attack is flat damage: it is left out of the buffed model and added at the end,
+  // weighted by the crit chance (always 1 for the Guaranteed Crit share of your damage).
   window.dmgModelBase = function (s) {
-    const b = buffed(s);
+    const b = buffed(Object.assign({}, s, { critAtk: 0 }));
     let f = 1;
     if (s.side !== 'back') {
       const short = Math.max(0, (s.accReq || 0) - accTotal(s)), pc = Math.min(0.8, short / 100 * (s.parry || 0) / 100);
@@ -92,8 +94,10 @@
     }
     let gf = 1;
     if (s.gcG > 0) gf = (1 - s.gcG) + s.gcG * critRatio(b) / s.gcR0;
-    return oBase(b) * f * gf;
+    const g = Math.min(1, Math.max(0, Number(s.gcG) || 0)), ca = Number(s.critAtk) || 0;
+    return oBase(b) * f * gf + (g + (1 - g) * window.dmgCritChance(s)) * ca;
   };
+
   window.dmgSkillFactor = function (s) {
     const act = activeSkills(s).filter(sk => DMG_SKILL_LIST.includes(sk));
     let f = 1;

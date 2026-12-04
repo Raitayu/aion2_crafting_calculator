@@ -9,42 +9,7 @@
   window.__passiveValuesV1 = 1;
 
   // the passives of the loaded character's class (the soulbind lines that read "Lv. +1")
-  let memo = { key: '', at: 0, set: new Set() };
-  function passiveNames() {
-    const cls = state.char && state.char.profile && state.char.profile.className, now = Date.now();
-    if (memo.key === cls && now - memo.at < 3000) return memo.set;
-    const set = new Set();
-    try {
-      const pools = soulPools(), classes = ['Gladiator'].concat(typeof SOUL_CLASSES !== 'undefined' ? Object.keys(SOUL_CLASSES) : []), c = classes.includes(cls) ? cls : 'Gladiator';
-      for (const [sn, slot] of CHAR_SLOTS) {
-        if (!slot || !pools[slot] || soulSkillKind(slot) !== 'Passives') continue;
-        for (const e of soulPoolFor(pools[slot], slot, c)) if (soulIsSkill(e[2])) set.add(e[0]);
-      }
-    } catch (e) { console.error(e); }
-    memo = { key: cls, at: now, set };
-    return set;
-  }
-
-  // 1. the sheet carries the typed values
-  const oSheet = window.dmgSheet;
-  window.dmgSheet = function () {
-    const s = oSheet.apply(this, arguments);
-    const pv = state.ui && state.ui.dmg && state.ui.dmg.pv;
-    if (pv) { const o = {}; let n = 0; for (const k of Object.keys(pv)) { const v = +pv[k]; if (pv[k] !== '' && pv[k] !== null && Number.isFinite(v)) { o[k] = v; n++; } } if (n) s.pv = o; }
-    return s;
-  };
-  // 2. +1 rank of such a passive multiplies damage by (1 + value%)
-  const oApply = window.dmgApply;
-  window.dmgApply = function (s, name, v) {
-    const pv = s.pv;
-    if (pv) { const n = String(name).replace(/ rank$/, ''), p = pv[n]; if (p !== undefined && Number.isFinite(p)) { const t = { ...s }; t.pvMul = (s.pvMul || 1) * Math.pow(1 + p / 100, v); return t; } }
-    return oApply.apply(this, arguments);
-  };
-  const oModel = window.dmgModel;
-  window.dmgModel = function (s) { const m = oModel(s); return s.pvMul ? m * s.pvMul : m; };
-  // 3. every class passive counts as a +1 line (it changes nothing unless a value is typed)
-  const oIs = window.dmgIsSkill;
-  window.dmgIsSkill = function (n) { return oIs(n) || passiveNames().has(String(n).replace(/ rank$/, '')); };
+  const passiveNames = () => dmgPassiveNames();
 
   // 4. editable rows in "What a bit more of each stat is worth"
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -4,10 +4,6 @@
 if(window.__speedV8)return;
 if(typeof dmgRollout!=='function'||typeof dmgSkillFactor!=='function'||typeof dmgRank!=='function'||typeof DMG_SKILL_LIST==='undefined'){console.error('Speed patch: damage model functions not found');return;}
 window.__speedV8=1;
-for(const sk of DMG_SKILL_LIST){sk._a=sk.k+'_lv';sk._b=sk.k+'_sh';sk._c=sk.k+'_l0';}
-const oS=window.dmgSheet;
-window.dmgSheet=function(){const s=oS.apply(this,arguments);const cls=state&&state.char&&state.char.profile&&state.char.profile.className;
- if(cls&&DMG_SKILL_LIST.some(sk=>sk.cls===cls)){for(const sk of DMG_SKILL_LIST)if(sk.cls!==cls){delete s[sk._a];delete s[sk._b];delete s[sk._c];}}return s;};
 window.dmgRollout=function(pool,lines,first,K,runs,s0){
  const d0=dmgModel(s0),W=new Map(pool.map(p=>[p[0],+p[1]]));
  const maxOf=new Map(pool.map(p=>[p[0],dmgMax(p[2])])),isSk=new Map(pool.map(p=>[p[0],dmgIsSkill(p[0])]));

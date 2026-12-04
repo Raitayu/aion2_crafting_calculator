@@ -14,7 +14,15 @@ const DMG_PASSIVES=[
 const DMG_PASSIVE_BY=Object.fromEntries(DMG_PASSIVES.map(p=>[p.name,p]));
 for(const p of DMG_PASSIVES)if(p.up!=null)DMG_DEFAULT[p.k+'_up']=p.up;
 DMG_DEFAULT.protect=1;
-function dmgIsSkill(n){return !!(dmgSkillByName(n)||DMG_PASSIVE_BY[String(n).replace(/ rank$/,'')]);}
+function dmgIsSkill(n){return !!(dmgSkillByName(n)||DMG_PASSIVE_BY[String(n).replace(/ rank$/,'')])||dmgPassiveNames().has(String(n).replace(/ rank$/,''));}
+/* the passives of the loaded character's class (the soulbind lines that read "Lv. +1") */
+let dmgPassiveMemo={key:'',at:0,set:new Set()};
+function dmgPassiveNames(){const cls=state.char&&state.char.profile&&state.char.profile.className,now=Date.now();
+ if(dmgPassiveMemo.key===cls&&now-dmgPassiveMemo.at<3000)return dmgPassiveMemo.set;
+ const set=new Set();
+ try{const pools=soulPools(),classes=['Gladiator'].concat(typeof SOUL_CLASSES!=='undefined'?Object.keys(SOUL_CLASSES):[]),c=classes.includes(cls)?cls:'Gladiator';
+  for(const [sn,slot] of CHAR_SLOTS){if(!slot||!pools[slot]||soulSkillKind(slot)!=='Passives')continue;for(const e of soulPoolFor(pools[slot],slot,c))if(soulIsSkill(e[2]))set.add(e[0]);}}catch(e){console.error(e);}
+ dmgPassiveMemo={key:cls,at:now,set};return set;}
 const DMG_KEEP=[['earring',['Move Speed']],['boots',['Move Speed']]];let dmgCurSlot='';
 function dmgLocked(s,name){if(s.protect>0&&DMG_KEEP.some(([r,ns])=>dmgCurSlot.toLowerCase().includes(r)&&ns.includes(name)))return true;const sk=dmgSkillByName(name);return !!sk&&s.protect>0&&sk.spec.includes(Math.round(s[sk.k+'_lv']));}
 /* Other classes: base damage and Attack share per skill come from the game client data on aion2.gg (maximum charge for charged skills). Damage shares are guesses. */
@@ -26,8 +34,11 @@ function dmgSkillByName(n){return DMG_SKILL_BY[String(n).replace(/ level$/,'')];
 const DMG_G=[0.0,45.2,90.0,145.9,221.5,311.5,401.2,483.5,566.6,648.9,738.6,829.0,900.0,952.3,1005.1,1064.7,1125.2,1184.8,1237.4,1282.3,1327.8,1372.3,1417.8,1462.4,1507.2,1552.7,1597.2,1642.8,1687.3,1732.8,1777.6,1822.2,1867.7,1912.5,1957.7,2002.6,2047.1,2092.6,2137.5,2182.7];
 function dmgSkillHit(sk,lv,atk){const L=Math.max(1,Math.min(40,Math.round(lv)));if(sk.lvPct)return Math.pow(1+sk.lvPct/100,L);if(sk.f)return sk.f[L-1]+sk.coef*atk;return sk.flat1+sk.coef*(atk+DMG_G[L-1]);}
 function dmgSkillFactor(s){let f=1;for(const sk of DMG_SKILL_LIST){const sh=Math.max(0,Math.min(100,s[sk.k+'_sh']||0))/100;if(!sh)continue;f+=sh*(dmgSkillHit(sk,s[sk.k+'_lv'],s.atk)/dmgSkillHit(sk,s[sk.k+'_l0'],s.atk)-1);}return f;}
-function dmgModel(s){return dmgModelBase(s)*dmgSkillFactor(s);}
-function dmgApply(s,name,v){const ps=DMG_PASSIVE_BY[String(name).replace(/ rank$/,'')];if(ps){let t=s;for(const [stat,per,up] of ps.fx)t=dmgApplyBase(t,stat,v*per*(up?(s[ps.k+'_up']??100)/100:1));return t;}const sk=dmgSkillByName(name);if(sk){const t={...s};t[sk.k+'_lv']=Math.max(1,Math.min(40,t[sk.k+'_lv']+v));return t;}return dmgApplyBase(s,name,v);}
+function dmgModel(s){const m=dmgModelBase(s)*dmgSkillFactor(s);return s.pvMul?m*s.pvMul:m;}
+function dmgApply(s,name,v){
+ /* +1 rank of a passive with a typed value multiplies damage by (1 + value%) */
+ const pv=s.pv;if(pv){const n=String(name).replace(/ rank$/,''),p=pv[n];if(p!==undefined&&Number.isFinite(p)){const t={...s};t.pvMul=(s.pvMul||1)*Math.pow(1+p/100,v);return t;}}
+ const ps=DMG_PASSIVE_BY[String(name).replace(/ rank$/,'')];if(ps){let t=s;for(const [stat,per,up] of ps.fx)t=dmgApplyBase(t,stat,v*per*(up?(s[ps.k+'_up']??100)/100:1));return t;}const sk=dmgSkillByName(name);if(sk){const t={...s};t[sk.k+'_lv']=Math.max(1,Math.min(40,t[sk.k+'_lv']+v));return t;}return dmgApplyBase(s,name,v);}
 function dmgSkillSteps(){const cls=state.char?.profile?.className;return DMG_SKILL_LIST.filter(sk=>sk.cls===cls).map(sk=>[sk.name+' level',1]).concat(DMG_PASSIVES.filter(p=>p.cls===cls).map(p=>[p.name+' rank',1]));}
 function dmgSkillWarn(name){const sk=dmgSkillByName(name);if(!sk)return '';const lv=Math.round(dmgSheet()[sk.k+'_lv']);return sk.spec.includes(lv)?`<br><small class="muted">Level ${lv} unlocks a Specialty ${lv===20?'slot':lv===8?'option':'option and slot'}, which this model does not value.</small>`:'';}
 function dmgSkillHtml(s,inp){const cls=state.char?.profile?.className,all=DMG_SKILL_LIST.filter(sk=>sk.cls===cls).concat((window.SHARE_SKILLS||[]).filter(sk=>sk.cls===cls));const sel=Array.isArray(s.skillSel)?s.skillSel:[];
@@ -54,7 +65,14 @@ function dmgAutoAI(){const c=state.char;if(!c)return 0;let t=0;
  for(const it of Object.values(c.items||{}))for(const s of it.subStats||[])if(s.name==='Attack increase')t+=parseFloat(s.value)||0;
  return Math.round(t*10)/10;}
 function dmgSheet(){dmgSyncChar();const u=state.ui.dmg||{},s={...DMG_DEFAULT};for(const k of Object.keys(DMG_DEFAULT))if(u[k]!==undefined&&u[k]!==''&&u[k]!==null)s[k]=k==='side'?u[k]:+u[k];
- s.ai=u.ai!==undefined&&u.ai!==''&&u.ai!==null?+u.ai:dmgAutoAI();for(const sk of DMG_SKILL_LIST)s[sk.k+'_l0']=s[sk.k+'_lv'];return s;}
+ s.ai=u.ai!==undefined&&u.ai!==''&&u.ai!==null?+u.ai:dmgAutoAI();for(const sk of DMG_SKILL_LIST)s[sk.k+'_l0']=s[sk.k+'_lv'];
+ /* only the loaded class's skills belong on the sheet */
+ const cls=state&&state.char&&state.char.profile&&state.char.profile.className;
+ if(cls&&DMG_SKILL_LIST.some(sk=>sk.cls===cls)){for(const sk of DMG_SKILL_LIST)if(sk.cls!==cls){delete s[sk.k+'_lv'];delete s[sk.k+'_sh'];delete s[sk.k+'_l0'];}}
+ /* values typed for passives: damage change in % for +1 rank */
+ const pv=state.ui&&state.ui.dmg&&state.ui.dmg.pv;
+ if(pv){const o={};let n=0;for(const k of Object.keys(pv)){const v=+pv[k];if(pv[k]!==''&&pv[k]!==null&&Number.isFinite(v)){o[k]=v;n++;}}if(n)s.pv=o;}
+ return s;}
 function dmgModelBase(s){const back=s.side==='back',
  c=Math.min(0.5,Math.max(0,(s.crit+(back?s.backCrit:s.frontCrit)-s.critResist)/1000)),
  posAtk=back?s.backAtk:s.frontAtk,posDb=back?s.backDb:s.frontDb,
