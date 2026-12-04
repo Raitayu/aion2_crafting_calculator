@@ -1,5 +1,4 @@
 const CHAR_SLOTS=[['MainHand','Weapon','Main hand'],['SubHand','Guard','Off hand'],['Helmet','Helm','Helm'],['Shoulder','Shoulders','Shoulders'],['Torso','Chest','Chest'],['Pants','Pants','Pants'],['Gloves','Gloves','Gloves'],['Boots','Boots','Boots'],['Cape','Cloak','Cloak'],['Necklace','Necklace','Necklace'],['Earring1','Earring','Earring 1'],['Earring2','Earring','Earring 2'],['Ring1','Rings','Ring 1'],['Ring2','Rings','Ring 2'],['Bracelet1',null,'Bracelet 1'],['Bracelet2',null,'Bracelet 2'],['Belt',null,'Belt']];
-const CHAR_GRADE={Common:'#f4f6fa',Special:'#5fd678',Legend:'#52a5ff',Unique:'#f8d03e',Heroic:'#ff5f5f',Mythic:'#bb78ff'};
 function charParseLink(t){const m=String(t||'').match(/characters\/(\d{4})\/([^?#\s]+)/);if(!m)return null;let id=m[2];try{id=decodeURIComponent(id);if(/%3D|%2F/i.test(id))id=decodeURIComponent(id);}catch(e){}
  const r=(String(t).match(/[?&]region=(\w+)/)||[])[1]||'eu';return{serverId:m[1],characterId:id,region:r.toLowerCase()};}
 async function charGet(path,params){let r;try{const u=new URL('/api/character/'+path,location.href);u.search=new URLSearchParams(params);r=await fetch(u,{signal:AbortSignal.timeout(25000)});}

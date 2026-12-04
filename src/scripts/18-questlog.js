@@ -109,7 +109,6 @@
     for (const k of new Set([...Object.keys(raw), ...Object.keys(wc)])) out[k] = isSellName(k) ? raw[k] : merge(raw[k], wc[k]);
     return out;
   };
-  window.__qlSrc = name => { const e = cache()[name]; return e && e.src || null; };
   const origReadable = window.readable;
   window.readable = function (label) {
     const m = /^@(SV|GM)\|(\d*)\|([\s\S]*)$/.exec(String(label || ''));
