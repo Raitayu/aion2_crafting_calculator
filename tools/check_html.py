@@ -3,12 +3,14 @@ Fails on: duplicate patch guards, script files not used by page.html, missing fi
 import re, sys, pathlib, collections
 
 def rd(p): return pathlib.Path(p).read_bytes().decode("utf-8")
-def wr(p, s): pathlib.Path(p).write_bytes(s.encode("utf-8"))
 
 root = pathlib.Path(__file__).resolve().parent.parent
 sdir = root / "src" / "scripts"
 page = rd(root / "src" / "page.html")
-used = re.findall(r"<script>@@([A-Za-z0-9_\-.]+)@@</script>", page)
+BLOCK = re.compile(r"<script>((?:\s*@@[A-Za-z0-9_\-.]+@@)+\s*)</script>")
+TOKEN = re.compile(r"@@([A-Za-z0-9_\-.]+)@@")
+used = [t for m in BLOCK.finditer(page) for t in TOKEN.findall(m.group(1))]
+blocks = len(BLOCK.findall(page))
 errors = []
 
 for n in used:
@@ -33,4 +35,4 @@ for g, v in guards.items():
 
 if errors:
     print("CHECK FAILED"); [print(" -", e) for e in errors]; sys.exit(1)
-print(f"Check OK: {len(used)} script blocks, {len(guards)} patch guards, no duplicates")
+print(f"Check OK: {len(used)} script files in {blocks} blocks, {len(guards)} patch guards, no duplicates")
