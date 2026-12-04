@@ -16,7 +16,7 @@
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.e) disk = d; } catch (e) {}
   const okEntry = v => Array.isArray(v) && v.every(x => x && Number.isFinite(x.mean) && Number.isFinite(x.pUp));
   let poolStr = '', poolAt = 0;
-  const salt = () => { const now = Date.now(); if (now - poolAt > 300) { try { poolStr = JSON.stringify(soulPools()); } catch (e) { poolStr = ''; } poolAt = now; } const c = state.char && state.char.profile && state.char.profile.className; return codeSig + '|' + c + '|' + poolStr; };
+  const salt = () => { const now = Date.now(); if (now - poolAt > 300) { try { poolStr = JSON.stringify(soulPools()); } catch (e) { poolStr = ''; } poolAt = now; } const c = state.char && state.char.profile && state.char.profile.className; return codeSig + '|' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '') + '|' + c + '|' + poolStr; };
   const hk = k => hash(k + '|' + salt());
   const M = DMG_ROLL_CACHE, g0 = M.get.bind(M), s0 = M.set.bind(M);
   let saveT = 0;
