@@ -15,13 +15,16 @@ function prices(){const p=Object.fromEntries(Object.entries(cache()).map(([k,v])
 function recipes(f){return pack.families[f].stages;}
 function info(k){for(const [kind,l] of lists.entries()){const tier=l.indexOf(k);if(tier>=0)return{vendor:V[tier],component:['Blacksmithing','Handicrafting / Alchemy','Armorsmithing'][kind]+' vendor component · '+['Thick','Hard','Durable'][tier]};}return null;}
 function choice(k,p){const i=info(k),buy=valid(p[k])?+p[k]:null;if(!i)return{route:'buy',auto:'buy',cost:buy,buy};const craft=valid(p[E])?2*p[E]+i.vendor:null,m=state.modes[k]||'auto',th=1-(+state.thresh||0)/100,auto=buy===null?'craft':craft===null?'buy':craft<buy*th?'craft':'buy',route=m==='buy'?'buy':m==='craft'?'craft':auto;return{...i,buy,craft,auto,route,cost:route==='buy'?buy:craft};}
-function compute(f,start,t,qty,model){const p=prices(),R=recipes(f),chance=+pack.chance,rows=[],shop={},mats={},ownUsed={},missing=new Set(),inv={...state.inv};let cash=0,value=0,cashUnk=false,valUnk=false,prevW=1,prevCombo=false;const add=(k,need,own,buy,price)=>{const s=shop[k]||(shop[k]={need:0,own:0,buy:0,price:null});s.need+=need;s.own+=own;s.buy+=buy;if(price!==undefined)s.price=price;};
-for(let i=start+1;i<=t;i++){const r=R[i];let w=1;if(i-1>start&&prevCombo){const skip=model==='none'?0:model==='all'?prevW:chance*prevW;w=1-skip;}let sc=0,sv=0,su=false,vu=false;
-for(const [k,v] of r.inputs){const n=v*w*qty;if(!n)continue;mats[k]=(mats[k]||0)+n;const c=choice(k,p),own=Math.min(n,inv[k]||0);inv[k]=(inv[k]||0)-own;ownUsed[k]=(ownUsed[k]||0)+own;const rem=n-own;
+/* Failed crafts: script 21 supplies the mastery rules (window.__stageMult = extra attempts per stage, window.__stageSc = combo success rate).
+   Without it every stage counts once. */
+const failMult=r=>window.__stageMult?window.__stageMult(r):1,failSc=r=>window.__stageSc?window.__stageSc(r):1;
+function compute(f,start,t,qty,model){const p=prices(),R=recipes(f),chance=+pack.chance,rows=[],shop={},mats={},ownUsed={},missing=new Set(),inv={...state.inv};let cash=0,value=0,cashUnk=false,valUnk=false,prevW=1,prevCombo=false,prevSc=1;const add=(k,need,own,buy,price)=>{const s=shop[k]||(shop[k]={need:0,own:0,buy:0,price:null});s.need+=need;s.own+=own;s.buy+=buy;if(price!==undefined)s.price=price;};
+for(let i=start+1;i<=t;i++){const r=R[i];let w=1;if(i-1>start&&prevCombo){const skip=model==='none'?0:model==='all'?prevW:chance*prevSc*prevW;w=1-skip;}let sc=0,sv=0,su=false,vu=false;
+const mm=failMult(r);for(const [k,v] of r.inputs){const n=v*w*mm*qty;if(!n)continue;mats[k]=(mats[k]||0)+n;const c=choice(k,p),own=Math.min(n,inv[k]||0);inv[k]=(inv[k]||0)-own;ownUsed[k]=(ownUsed[k]||0)+own;const rem=n-own;
 if(c.cost==null){missing.add(k);vu=true;}else sv+=n*c.cost;
 if(c.route==='craft'&&info(k)){if(own>1e-9)add(k,own,own,0,valid(p[k])?+p[k]:null);if(rem>1e-9){const e=2*rem,oe=Math.min(e,inv[E]||0);inv[E]=(inv[E]||0)-oe;const pe=valid(p[E])?+p[E]:null;add(E,e,oe,e-oe,pe);add(c.component,rem,0,rem,c.vendor);if(pe==null&&e-oe>1e-9){missing.add(E);su=true;}else sc+=(e-oe)*(pe||0)+rem*c.vendor;}}
 else{const pr=valid(p[k])?+p[k]:null;add(k,n,own,rem,pr);if(rem>1e-9){if(pr==null){missing.add(k);su=true;}else sc+=rem*pr;}}}
-cash+=sc;value+=sv;cashUnk=cashUnk||su;valUnk=valUnk||vu;rows.push({...r,w,sc,sv,su,vu});prevW=w;prevCombo=!!r.combo;}
+cash+=sc;value+=sv;cashUnk=cashUnk||su;valUnk=valUnk||vu;rows.push({...r,w:w*mm,sc,sv,su,vu});prevW=w;prevCombo=!!r.combo;prevSc=failSc(r);}
 return{rows,shop,mats,ownUsed,missing,cash,value,cashUnk,valUnk};}
 function fillStages(keep){const r=recipes($('family').value),old=keep?[+$('start').value,+$('target').value]:null;$('start').innerHTML='<option value="-1">From scratch</option>'+r.map((s,i)=>`<option value="${i}">Own ${esc(s.name)} · ${s.level}</option>`).join('');$('target').innerHTML=r.map((s,i)=>`<option value="${i}">${esc(s.name)} · ${s.level}</option>`).join('');if(old){$('start').value=String(Math.max(-1,Math.min(old[0],r.length-1)));$('target').value=String(Math.max(0,Math.min(old[1],r.length-1)));}else{$('start').value='-1';$('target').value=String(r.length-1);}}
 function change(){fillStages(false);render();}

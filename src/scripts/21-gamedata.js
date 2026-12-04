@@ -37,20 +37,7 @@
     }
     window.__stagesFixed = fixed;
   }
-  if (typeof window.compute === 'function') {
-    let src = window.compute.toString();
-    const reps = [
-      ['prevW=1,prevCombo=false', 'prevW=1,prevCombo=false,prevSc=1'],
-      ['chance*prevW', 'chance*prevSc*prevW'],
-      ['for(const [k,v] of r.inputs){const n=v*w*qty;', 'const mm=window.__stageMult(r);for(const [k,v] of r.inputs){const n=v*w*mm*qty;'],
-      ['rows.push({...r,w,', 'rows.push({...r,w:w*mm,'],
-      ['prevW=w;prevCombo=!!r.combo;', 'prevW=w;prevCombo=!!r.combo;prevSc=window.__stageSc(r);']
-    ];
-    let ok = true;
-    for (const [a, b] of reps) { if (!src.includes(a)) { ok = false; console.error('Planner failure model: anchor not found:', a); break; } src = src.replace(a, b); }
-    if (ok) { try { window.compute = (0, eval)('(' + src + ')'); window.__plannerFail = 1; } catch (e) { console.error('Planner failure model failed', e); } }
-  }
-  if (typeof window.doRender === 'function') {
+    if (typeof window.doRender === 'function') {
     const od = window.doRender;
     window.doRender = function () { low.clear(); const r = od.apply(this, arguments); const w = document.getElementById('warning'); if (w && low.size) w.textContent += (w.textContent ? ' \u00b7 ' : '') + 'Your mastery is below the requirement for: ' + [...low].slice(0, 3).join(', ') + (low.size > 3 ? ' and ' + (low.size - 3) + ' more' : ''); return r; };
   }
