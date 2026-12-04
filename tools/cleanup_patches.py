@@ -14,7 +14,7 @@ if not S.exists():
 did = []
 
 # 1. Upgrades tab: the sort-click handler was pasted three times in a row; the 2nd and 3rd can never run.
-f = S / "09-upgrades-tab-v3.js"
+f = S / "09-upgrades-tab.js"
 if f.exists():
     t = rd(f)
     pat = re.compile(r"(?P<l>[ \t]*\{ const th = t\.closest && t\.closest\('th\[data-upsort\]'\); if \(th && window\.__upSortClick\) \{ window\.__upSortClick\(th, ui\(\)\); save\(\); render\(\); return; \} \}\r?\n)(?P=l){2}")
@@ -36,12 +36,12 @@ if old.exists():
         ph_old = "<script>@@25-----.js@@</script>"
         p = rd(page)
         if p.count(ph_old) == 1:
-            did.append("25-----.js -> 25-combat-buffs-v11.js + 25b-build-apply-v12.js (page.html updated)")
+            did.append("25-----.js -> 25-combat-buffs.js + 25b-build-apply.js (page.html updated)")
             if apply:
-                wr(S / "25-combat-buffs-v11.js", a.rstrip() + "\r\n")
-                wr(S / "25b-build-apply-v12.js", "\r\n" + mark + b)
+                wr(S / "25-combat-buffs.js", a.rstrip() + "\r\n")
+                wr(S / "25b-build-apply.js", "\r\n" + mark + b)
                 old.unlink()
-                wr(page, p.replace(ph_old, "<script>@@25-combat-buffs-v11.js@@</script>\r\n<script>@@25b-build-apply-v12.js@@</script>"))
+                wr(page, p.replace(ph_old, "<script>@@25-combat-buffs.js@@</script>\r\n<script>@@25b-build-apply.js@@</script>"))
         else:
             did.append("25: placeholder not found exactly once in page.html, skipped")
     else:

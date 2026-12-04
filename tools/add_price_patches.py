@@ -5,13 +5,13 @@ Safe to run twice."""
 import re, sys, pathlib
 root = pathlib.Path.cwd(); apply = "--apply" in sys.argv
 page = root / "src" / "page.html"; S = root / "src" / "scripts"
-need = ["31-price-robust-v1.js", "32-price-history-v1.js"]
+need = ["31-price-robust.js", "32-price-history.js"]
 if not page.exists(): sys.exit("src/page.html not found. Run this from the repo root.")
 for n in need:
     if not (S / n).exists(): sys.exit(n + " not found in src/scripts. Unzip the kit into the repo folder first.")
 t = page.read_bytes().decode("utf-8")
 prev = None
-for n in ["29-status-v1.js", "30-soulbind-tracker-v1.js"]:
+for n in ["29-status.js", "30-soulbind-tracker.js"]:
     if "@@" + n + "@@" in t: prev = n
 if prev is None: sys.exit("Could not find the script 29 line in page.html. Nothing changed.")
 add = [n for n in need if "@@" + n + "@@" not in t]

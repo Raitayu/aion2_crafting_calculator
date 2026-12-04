@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AION2 EU Planner 15.32</title><style>:root{color-scheme:dark}[hidden]{display:none!important}body{font:15px system-ui;background:#111720;color:#e5eaf2;max-width:1180px;margin:25px auto;padding:0 18px}section{background:#1b2431;border:1px solid #344155;border-radius:10px;padding:18px;margin:18px 0}h1,tfoot,.big{color:#e8c577}h2{font-size:19px}input,select,button,textarea{background:#101925;color:inherit;border:1px solid #52617a;border-radius:5px;padding:7px}label{display:inline-block;margin:8px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #354154;text-align:right}td:first-child,th:first-child{text-align:left}tfoot{font-weight:bold}td.grp{text-align:left;background:#101925;color:#e8c577;font-weight:bold;font-size:16px}.muted{color:#aab6c9;font-size:13px}.warn{color:#ffc77a}.ok{color:#8fd694}.bad{color:#ff9a9a}.big{font-size:26px}.sub{font-size:16px;color:#aab6c9}.scroll{overflow:auto}input.price{width:110px}input.qtyin{width:90px}textarea{width:100%;box-sizing:border-box;height:90px}button{cursor:pointer}.tab{padding:9px 16px;font-size:15px}.tab.on{background:#344155;border-color:#e8c577}#prices td:last-child{white-space:pre-line;line-height:1.5}.card{border:1px solid #344155;border-radius:8px;padding:10px;margin:10px 0}.card textarea{height:130px;font-family:ui-monospace,Consolas,monospace}#refresh,#krefresh{padding:8px 10px;border:1px solid #344155;border-radius:8px;line-height:1.6}#update{background:#2a3a24;border:1px solid #8fd694;border-radius:8px;padding:10px 14px;margin:10px 0}#update a{color:#e8c577;font-weight:bold}details p{margin:2px 0;text-align:left}#spool{height:260px;font-family:ui-monospace,Consolas,monospace}tr.best td{background:#22331f}
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AION2 EU Planner 15.33</title><style>:root{color-scheme:dark}[hidden]{display:none!important}body{font:15px system-ui;background:#111720;color:#e5eaf2;max-width:1180px;margin:25px auto;padding:0 18px}section{background:#1b2431;border:1px solid #344155;border-radius:10px;padding:18px;margin:18px 0}h1,tfoot,.big{color:#e8c577}h2{font-size:19px}input,select,button,textarea{background:#101925;color:inherit;border:1px solid #52617a;border-radius:5px;padding:7px}label{display:inline-block;margin:8px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #354154;text-align:right}td:first-child,th:first-child{text-align:left}tfoot{font-weight:bold}td.grp{text-align:left;background:#101925;color:#e8c577;font-weight:bold;font-size:16px}.muted{color:#aab6c9;font-size:13px}.warn{color:#ffc77a}.ok{color:#8fd694}.bad{color:#ff9a9a}.big{font-size:26px}.sub{font-size:16px;color:#aab6c9}.scroll{overflow:auto}input.price{width:110px}input.qtyin{width:90px}textarea{width:100%;box-sizing:border-box;height:90px}button{cursor:pointer}.tab{padding:9px 16px;font-size:15px}.tab.on{background:#344155;border-color:#e8c577}#prices td:last-child{white-space:pre-line;line-height:1.5}.card{border:1px solid #344155;border-radius:8px;padding:10px;margin:10px 0}.card textarea{height:130px;font-family:ui-monospace,Consolas,monospace}#refresh,#krefresh{padding:8px 10px;border:1px solid #344155;border-radius:8px;line-height:1.6}#update{background:#2a3a24;border:1px solid #8fd694;border-radius:8px;padding:10px 14px;margin:10px 0}#update a{color:#e8c577;font-weight:bold}details p{margin:2px 0;text-align:left}#spool{height:260px;font-family:ui-monospace,Consolas,monospace}tr.best td{background:#22331f}
 #sline.soul-good,#sadvice.soul-good{color:#a4e6a6;background:#203724}#sline.soul-worse,#sadvice.soul-worse{color:#ffae80;background:#452820}#sline.soul-good{border-color:#a4e6a6}#sline.soul-worse{border-color:#ffae80}#sadvice.soul-good,#sadvice.soul-worse{padding:3px 6px;border-radius:4px}#sline option,#sline optgroup{color:#e5eaf2;background:#101925}
 .main-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}.tab-divider{height:24px;border-left:1px solid #65758c;margin:0 6px}#slocks button[aria-pressed="true"]{background:#32465d;border-color:#9ab8d9}#slocks button{margin:4px}#pSoul .soul-result>div{background:#101925;}
 #pSoul .soul-big{color:#e8c577;}
@@ -138,7 +138,7 @@
 </div><div id="pPools" hidden><section><h2>Soulbind Pools</h2><p class="muted">Choose a slot, then edit one row per stat. Changes are saved in this browser. Custom pools override the built-in pool for all classes on that slot.</p><label>Slot name <select id="sname"></select></label> <button type="button" id="snew">New slot</button><p id="spoolhint" class="muted"></p><div class="scroll"><table><thead><tr><th>Stat name</th><th>Base chance (%)</th><th>Roll range (optional)</th><th></th></tr></thead><tbody id="spool"></tbody></table></div><p><button type="button" id="sadd">Add line</button> <output id="stotal"></output></p><p><button type="button" id="ssave">Save pool</button> <button type="button" id="sdel">Reset custom pool</button> <span id="smsg" role="status"></span></p></section></div>
 <div id="pChar" hidden><section><h2>Character</h2><p class="muted">Look up a character on the official AION 2 character pages (EU servers only). This needs the planner program, the same way Fetch prices does. Public data only; requests are spaced out and cached.</p><div class="char-form"><label>Name <input id="cname" autocomplete="off" style="width:200px"></label><label>Server <select id="cserver"></select></label><button type="button" id="clookup">Look up</button></div><div class="char-form"><label>Or paste a character link <input id="clink" autocomplete="off" style="width:440px" placeholder="https://aion2.plaync.com/en-us/characters/2317/…?region=eu"></label><button type="button" id="cload">Load link</button> <button type="button" id="crefresh">Refresh</button></div><p id="cstatus" class="muted" role="status"></p><div id="cresult"></div></section></div>
 <div id="pCraft" hidden><section><h2>Craft vs buy: Artisan’s Splendent items</h2><p class="muted">Expected cost of crafting each Splendent item from scratch, worked out from the game’s recipe data (materials, mastery success rates, the 25% combo roll) and priced from the market and vendors. Open “What you need” under an item to see the materials and crafts. “Fetch crafting costs” refreshes the market prices.</p><label>Show <select id="ccat"><option value="All">All items</option><option value="Weapon">Weapons</option><option value="Armor">Armors</option><option value="Accessory">Jewelry</option></select></label><label>Sort within group <select id="csort"><option value="saving">Biggest saving from crafting first</option><option value="margin">Margin (highest first)</option><option value="profit">Profit after fees (highest first)</option><option value="name">Name</option></select></label><label>Sale fee % <input id="cfee" type="number" min="0" max="100" step="0.1" style="width:65px"></label><label>Registration fee % <input id="creg" type="number" min="0" max="100" step="0.1" style="width:65px"></label><button id="cfetch">Fetch crafting costs</button><p id="cstatus" role="status"></p><div id="csummary"></div><div id="cmodel" class="muted"></div><div id="ctable" class="scroll"></div><p class="muted">“Margin” is the cheapest buy price minus the craft cost, as a percentage of the craft cost: positive means crafting is cheaper. “Profit after fees” assumes you craft the item and sell it on whichever side nets more after the sale and registration fees (the same fee percentages as the Owned materials tab). A lower sale price or an unsold listing would reduce it. Items with no market listing cannot be compared.</p></section></div>
-<script>@@00-speed-v8-pre.js@@</script>
+<script>@@00-speed-pre.js@@</script>
 <script>@@01a-data-constants.js@@
 @@01b-planner-core.js@@
 @@01c-materials-owned-cooking.js@@
@@ -150,36 +150,36 @@
 @@01g-damage-ui-character.js@@
 @@01h-soulbind-ui.js@@
 @@01i-price-refresh.js@@
-@@01j-app-shell.js@@</script><script>@@02-paste-stats-v4.js@@</script>
-<script>@@03-ui-layout-v5.js@@</script>
-<script>@@04-ov-collapse-v6.js@@</script>
-<script>@@05-speed-v8.js@@</script>
-<script>@@08-char-json-full-v3.js@@</script>
-<script>@@09-upgrades-tab-v3.js@@</script>
-<script>@@10-upgrades-note-top-v1.js@@</script>
-<script>@@11-upgrades-open-soulbind-v1.js@@</script>
-<script>@@12-speed-v9.js@@</script>
-<script>@@13-passive-values-v1.js@@</script>
-<script>@@14-arcana-tab-v4.js@@</script>
-<script>@@15-char-page-v5.js@@</script>
-<script>@@16-char-pic-v1.js@@</script>
-<script>@@17-odyle-v2.js@@</script>
-<script>@@18-questlog-v4.js@@</script>
-<script>@@19-upgrades-v1.js@@</script>
-<script>@@20-recipes-v2.js@@</script>
-<script>@@21-gamedata-v1.js@@</script>
-<script>@@22-stones-v1.js@@</script>
-<script>@@23-owned-import-v2.js@@</script>
-<script>@@24-owned-sort-v1.js@@</script>
-<script>@@25-combat-buffs-v11.js@@</script>
-<script>@@25b-build-apply-v12.js@@</script>
-<script>@@26-tab-groups-v1.js@@</script>
+@@01j-app-shell.js@@</script><script>@@02-paste-stats.js@@</script>
+<script>@@03-ui-layout.js@@</script>
+<script>@@04-ov-collapse.js@@</script>
+<script>@@05-speed.js@@</script>
+<script>@@08-char-json-full.js@@</script>
+<script>@@09-upgrades-tab.js@@</script>
+<script>@@10-upgrades-note-top.js@@</script>
+<script>@@11-upgrades-open-soulbind.js@@</script>
+<script>@@12-speed.js@@</script>
+<script>@@13-passive-values.js@@</script>
+<script>@@14-arcana-tab.js@@</script>
+<script>@@15-char-page.js@@</script>
+<script>@@16-char-pic.js@@</script>
+<script>@@17-odyle.js@@</script>
+<script>@@18-questlog.js@@</script>
+<script>@@19-upgrades.js@@</script>
+<script>@@20-recipes.js@@</script>
+<script>@@21-gamedata.js@@</script>
+<script>@@22-stones.js@@</script>
+<script>@@23-owned-import.js@@</script>
+<script>@@24-owned-sort.js@@</script>
+<script>@@25-combat-buffs.js@@</script>
+<script>@@25b-build-apply.js@@</script>
+<script>@@26-tab-groups.js@@</script>
 <script></script>
-<script>@@28-apply-stale-v1.js@@</script>
-<script>@@29-status-v1.js@@</script>
-<script>@@30-soulbind-tracker-v1.js@@</script>
-<script>@@31-price-robust-v1.js@@</script>
-<script>@@32-price-history-v1.js@@</script>
-<script>@@33-budget-filter-v1.js@@</script>
-<script>@@34-selftest-v1.js@@</script>
+<script>@@28-apply-stale.js@@</script>
+<script>@@29-status.js@@</script>
+<script>@@30-soulbind-tracker.js@@</script>
+<script>@@31-price-robust.js@@</script>
+<script>@@32-price-history.js@@</script>
+<script>@@33-budget-filter.js@@</script>
+<script>@@34-selftest.js@@</script>
 </html>

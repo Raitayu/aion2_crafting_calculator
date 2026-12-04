@@ -5,7 +5,7 @@ Behavior stays the same."""
 import re, sys, pathlib
 root = pathlib.Path.cwd(); apply = "--apply" in sys.argv; S = root / "src" / "scripts"
 rd = lambda p: pathlib.Path(p).read_bytes().decode("utf-8")
-fm, f5 = S / "01f-damage-model.js", S / "05-speed-v8.js"
+fm, f5 = S / "01f-damage-model.js", S / "05-speed.js"
 for p in (fm, f5):
     if not p.exists(): sys.exit("%s not found. Run this from the repo root." % p)
 m, p5 = rd(fm), rd(f5)

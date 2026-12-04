@@ -6,7 +6,7 @@ dead dmgSkillFactor override in script 05 (script 25 replaces it later anyway). 
 import re, sys, pathlib
 root = pathlib.Path.cwd(); apply = "--apply" in sys.argv; S = root / "src" / "scripts"
 rd = lambda p: pathlib.Path(p).read_bytes().decode("utf-8")
-files = {k: S / v for k, v in dict(defs="01f-damage-defaults.js", model="01f-damage-model.js", p02="02-paste-stats-v4.js", p05="05-speed-v8.js").items()}
+files = {k: S / v for k, v in dict(defs="01f-damage-defaults.js", model="01f-damage-model.js", p02="02-paste-stats.js", p05="05-speed.js").items()}
 for k, p in files.items():
     if not p.exists(): sys.exit("%s not found. Run this from the repo root; script 01f must already be split (tools/split_damage.py)." % p.name)
 T = {k: rd(p) for k, p in files.items()}

@@ -10,10 +10,10 @@ def wr(p, s): pathlib.Path(p).write_bytes(s.encode("utf-8"))
 if not S.exists(): sys.exit("Run this from the repo root (the folder that contains src/).")
 did = []
 
-f25 = S / "25-combat-buffs-v11.js"
+f25 = S / "25-combat-buffs.js"
 f27 = S / "27-crit-attack-flat-v1.js"
 if not f25.exists() or not f27.exists():
-    sys.exit("25-combat-buffs-v11.js or 27-crit-attack-flat-v1.js not found. Run cleanup_patches.py --apply first.")
+    sys.exit("25-combat-buffs.js or 27-crit-attack-flat-v1.js not found. Run cleanup_patches.py --apply first.")
 
 # 1. 25: publish the buffed crit chance so other patches use the same number as the main model
 t25 = rd(f25)

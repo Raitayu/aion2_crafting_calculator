@@ -4,11 +4,11 @@
 Safe to run twice."""
 import re, sys, pathlib
 root = pathlib.Path.cwd(); apply = "--apply" in sys.argv
-page = root / "src" / "page.html"; js = root / "src" / "scripts" / "30-soulbind-tracker-v1.js"
+page = root / "src" / "page.html"; js = root / "src" / "scripts" / "30-soulbind-tracker.js"
 if not page.exists(): sys.exit("src/page.html not found. Run this from the repo root.")
-if not js.exists(): sys.exit("src/scripts/30-soulbind-tracker-v1.js not found. Unzip the kit into the repo folder first.")
+if not js.exists(): sys.exit("src/scripts/30-soulbind-tracker.js not found. Unzip the kit into the repo folder first.")
 t = page.read_bytes().decode("utf-8")
-tag = "<script>@@30-soulbind-tracker-v1.js@@</script>"
+tag = "<script>@@30-soulbind-tracker.js@@</script>"
 if tag in t: sys.exit("Already added.")
 m = re.search(r"<script>@@29-status-v1\.js@@</script>", t)
 if not m: sys.exit("Could not find the line for script 29 in page.html. Nothing changed.")

@@ -4,8 +4,8 @@ Run from the repo root:   python tools/fix_rollout.py            (shows what it 
 Safe to run twice."""
 import sys, pathlib
 apply = "--apply" in sys.argv
-f = pathlib.Path.cwd() / "src" / "scripts" / "05-speed-v8.js"
-if not f.exists(): sys.exit("src/scripts/05-speed-v8.js not found. Run this from the repo root.")
+f = pathlib.Path.cwd() / "src" / "scripts" / "05-speed.js"
+if not f.exists(): sys.exit("src/scripts/05-speed.js not found. Run this from the repo root.")
 t = f.read_bytes().decode("utf-8")
 if "SOUL_V9.eff" in t: sys.exit("Already done.")
 nl = "\r\n" if "\r\n" in t else "\n"

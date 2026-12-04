@@ -4,8 +4,8 @@ Run from the repo root:   python tools/fix_roll_cache.py            (shows what 
 Safe to run twice."""
 import sys, pathlib
 apply = "--apply" in sys.argv
-f = pathlib.Path.cwd() / "src" / "scripts" / "12-speed-v9.js"
-if not f.exists(): sys.exit("src/scripts/12-speed-v9.js not found. Run this from the repo root.")
+f = pathlib.Path.cwd() / "src" / "scripts" / "12-speed.js"
+if not f.exists(): sys.exit("src/scripts/12-speed.js not found. Run this from the repo root.")
 t = f.read_bytes().decode("utf-8")
 old = "return codeSig + '|' + c + '|' + poolStr;"
 new = "return codeSig + '|' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '') + '|' + c + '|' + poolStr;"

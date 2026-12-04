@@ -6,7 +6,7 @@ Run from the repo root:  python tools/fold_char_render.py                       
 import re, sys, pathlib
 root = pathlib.Path.cwd(); apply = "--apply" in sys.argv; fix_text = "--fix-text" in sys.argv; S = root / "src" / "scripts"
 rd = lambda p: pathlib.Path(p).read_bytes().decode("utf-8")
-f1, f3 = S / "01g-damage-ui-character.js", S / "03-ui-layout-v5.js"
+f1, f3 = S / "01g-damage-ui-character.js", S / "03-ui-layout.js"
 for p in (f1, f3):
     if not p.exists(): sys.exit("%s not found. Run this from the repo root." % p)
 a, b = rd(f1), rd(f3)
