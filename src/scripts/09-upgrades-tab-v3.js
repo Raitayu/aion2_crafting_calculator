@@ -268,8 +268,6 @@
   async function onClick(e) {
     const t = e.target;
     { const th = t.closest && t.closest('th[data-upsort]'); if (th && window.__upSortClick) { window.__upSortClick(th, ui()); save(); render(); return; } }
-    { const th = t.closest && t.closest('th[data-upsort]'); if (th && window.__upSortClick) { window.__upSortClick(th, ui()); save(); render(); return; } }
-    { const th = t.closest && t.closest('th[data-upsort]'); if (th && window.__upSortClick) { window.__upSortClick(th, ui()); save(); render(); return; } }
     if (t.id === 'uprecalc') { rerollCache = { sig: '', res: null }; render(); }
     if (t.id === 'uptoggle') { ui().showAll = !ui().showAll; save(); render(); }
     if (t.id === 'upfetch') {

@@ -2,7 +2,7 @@
 /*crit-attack-flat-v1*/
 (function () {
   if (window.critAttackFlatV1) return;
-  if (typeof dmgModelBase !== 'function') { console.error('Critical Attack patch NOT applied: dmgModelBase not found'); window.critAttackFlatV1 = 0; return; }
+  if (typeof dmgModelBase !== 'function') { console.error('Critical Attack patch NOT applied: dmgModelBase not found'); window.critAttackFlatV1 = 'missing'; return; }
   window.critAttackFlatV1 = 1;
   const oBase = dmgModelBase;
   window.dmgModelBase = function (s) {
