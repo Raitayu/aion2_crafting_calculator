@@ -33,13 +33,11 @@ function dmgSkillByName(n){return DMG_SKILL_BY[String(n).replace(/ level$/,'')];
 /* Level scaling for skills without an exact table: base damage + Attack share x (Attack + G[level]). G was fitted on Gladiator's Overhead Slam and Rending Blow and checked on Ruinous Blow (about 0.3 points off per level). */
 const DMG_G=[0.0,45.2,90.0,145.9,221.5,311.5,401.2,483.5,566.6,648.9,738.6,829.0,900.0,952.3,1005.1,1064.7,1125.2,1184.8,1237.4,1282.3,1327.8,1372.3,1417.8,1462.4,1507.2,1552.7,1597.2,1642.8,1687.3,1732.8,1777.6,1822.2,1867.7,1912.5,1957.7,2002.6,2047.1,2092.6,2137.5,2182.7];
 function dmgSkillHit(sk,lv,atk){const L=Math.max(1,Math.min(40,Math.round(lv)));if(sk.lvPct)return Math.pow(1+sk.lvPct/100,L);if(sk.f)return sk.f[L-1]+sk.coef*atk;return sk.flat1+sk.coef*(atk+DMG_G[L-1]);}
-function dmgSkillFactor(s){let f=1;for(const sk of DMG_SKILL_LIST){const sh=Math.max(0,Math.min(100,s[sk.k+'_sh']||0))/100;if(!sh)continue;f+=sh*(dmgSkillHit(sk,s[sk.k+'_lv'],s.atk)/dmgSkillHit(sk,s[sk.k+'_l0'],s.atk)-1);}return f;}
 function dmgModel(s){const m=dmgModelBase(s)*dmgSkillFactor(s);return s.pvMul?m*s.pvMul:m;}
 function dmgApply(s,name,v){
  /* +1 rank of a passive with a typed value multiplies damage by (1 + value%) */
  const pv=s.pv;if(pv){const n=String(name).replace(/ rank$/,''),p=pv[n];if(p!==undefined&&Number.isFinite(p)){const t={...s};t.pvMul=(s.pvMul||1)*Math.pow(1+p/100,v);return t;}}
  const ps=DMG_PASSIVE_BY[String(name).replace(/ rank$/,'')];if(ps){let t=s;for(const [stat,per,up] of ps.fx)t=dmgApplyBase(t,stat,v*per*(up?(s[ps.k+'_up']??100)/100:1));return t;}const sk=dmgSkillByName(name);if(sk){const t={...s};t[sk.k+'_lv']=Math.max(1,Math.min(40,t[sk.k+'_lv']+v));return t;}return dmgApplyBase(s,name,v);}
-function dmgSkillSteps(){const cls=state.char?.profile?.className;return DMG_SKILL_LIST.filter(sk=>sk.cls===cls).map(sk=>[sk.name+' level',1]).concat(DMG_PASSIVES.filter(p=>p.cls===cls).map(p=>[p.name+' rank',1]));}
 function dmgSkillWarn(name){const sk=dmgSkillByName(name);if(!sk)return '';const lv=Math.round(dmgSheet()[sk.k+'_lv']);return sk.spec.includes(lv)?`<br><small class="muted">Level ${lv} unlocks a Specialty ${lv===20?'slot':lv===8?'option':'option and slot'}, which this model does not value.</small>`:'';}
 function dmgSkillHtml(s,inp){const cls=state.char?.profile?.className,all=DMG_SKILL_LIST.filter(sk=>sk.cls===cls).concat((window.SHARE_SKILLS||[]).filter(sk=>sk.cls===cls));const sel=Array.isArray(s.skillSel)?s.skillSel:[];
  if(!window.__v12Saved){const rows=all.map(sk=>'<tr><td><input type="checkbox" data-v12pick="'+esc(sk.k)+'"'+(sel.includes(sk.k)?' checked':'')+'></td><td>'+esc(sk.name)+'</td><td>'+(DMG_SKILL_LIST.includes(sk)?'modeled':'share only')+'</td></tr>').join('');
@@ -64,7 +62,7 @@ function dmgAutoAI(){const c=state.char;if(!c)return 0;let t=0;
  for(const a of c.attrs||[])for(const l of a.statSecondList||[]){const m=String(l).match(/^Attack increase \+?([\d.]+)%/);if(m)t+=+m[1];}
  for(const it of Object.values(c.items||{}))for(const s of it.subStats||[])if(s.name==='Attack increase')t+=parseFloat(s.value)||0;
  return Math.round(t*10)/10;}
-function dmgSheet(){dmgSyncChar();const u=state.ui.dmg||{},s={...DMG_DEFAULT};for(const k of Object.keys(DMG_DEFAULT))if(u[k]!==undefined&&u[k]!==''&&u[k]!==null)s[k]=k==='side'?u[k]:+u[k];
+function dmgSheetCore(){dmgSyncChar();const u=state.ui.dmg||{},s={...DMG_DEFAULT};for(const k of Object.keys(DMG_DEFAULT))if(u[k]!==undefined&&u[k]!==''&&u[k]!==null)s[k]=k==='side'?u[k]:+u[k];
  s.ai=u.ai!==undefined&&u.ai!==''&&u.ai!==null?+u.ai:dmgAutoAI();for(const sk of DMG_SKILL_LIST)s[sk.k+'_l0']=s[sk.k+'_lv'];
  /* only the loaded class's skills belong on the sheet */
  const cls=state&&state.char&&state.char.profile&&state.char.profile.className;
@@ -73,7 +71,7 @@ function dmgSheet(){dmgSyncChar();const u=state.ui.dmg||{},s={...DMG_DEFAULT};fo
  const pv=state.ui&&state.ui.dmg&&state.ui.dmg.pv;
  if(pv){const o={};let n=0;for(const k of Object.keys(pv)){const v=+pv[k];if(pv[k]!==''&&pv[k]!==null&&Number.isFinite(v)){o[k]=v;n++;}}if(n)s.pv=o;}
  return s;}
-function dmgModelBase(s){const back=s.side==='back',
+function dmgModelCore(s){const back=s.side==='back',
  c=Math.min(0.5,Math.max(0,(s.crit+(back?s.backCrit:s.frontCrit)-s.critResist)/1000)),
  posAtk=back?s.backAtk:s.frontAtk,posDb=back?s.backDb:s.frontDb,
  A=((s.atk*(1+s.wdb/100))+(s.ab||0))*(1+s.ai/100)+s.pveAtk+s.bossAtk+posAtk+c*s.critAtk,
@@ -83,7 +81,7 @@ function dmgModelBase(s){const back=s.side==='back',
  prf=1+0.075*Math.max(0,s.perfect)/100,
  p1=Math.min(1,0.2+s.multi/100),pn=Math.min(1,0.5+s.multi/100),E=p1+p1*pn+p1*pn*pn+p1*pn*pn*pn,mh=1+0.0575*E;
  return A*pile*(1+posDb/100)*crit*dbl*prf*mh*Math.pow(1+Math.min(200,Math.max(0,s.cs))/100,Math.min(100,Math.max(0,s.csEff))/100);}
-function dmgApplyBase(s,name,v){const t={...s};switch(name){case 'Attack':t.atk+=v;break;case 'Attack Bonus':t.ab=(t.ab||0)+v;break;case 'Attack increase':t.ai+=v;break;case 'Might':t.ai+=0.1*v;break;case 'Weapon Damage Boost':t.wdb+=v;break;case 'Damage Boost':t.db+=v;break;case 'Critical Damage Boost':t.cdb+=v;break;case 'Critical Hit':t.crit+=v*(1+(t.chi||0)/100);break;case 'Critical Attack':t.critAtk+=v;break;case 'Front Attack':t.frontAtk+=v;break;case 'Back Attack':t.backAtk+=v;break;case 'Double Chance':t.double+=v;break;case 'Perfect Chance':t.perfect+=v;break;case 'Multi-hit Chance':t.multi+=v;break;case 'PvE Damage Boost':t.pveDb+=v;break;case 'Front Attack Damage Boost':t.frontDb+=v;break;case 'Back Attack Damage Boost':t.backDb+=v;break;case 'Combat Speed':t.cs+=v;break;}return t;}
+function dmgApplyCore(s,name,v){const t={...s};switch(name){case 'Attack':t.atk+=v;break;case 'Attack Bonus':t.ab=(t.ab||0)+v;break;case 'Attack increase':t.ai+=v;break;case 'Might':t.ai+=0.1*v;break;case 'Weapon Damage Boost':t.wdb+=v;break;case 'Damage Boost':t.db+=v;break;case 'Critical Damage Boost':t.cdb+=v;break;case 'Critical Hit':t.crit+=v*(1+(t.chi||0)/100);break;case 'Critical Attack':t.critAtk+=v;break;case 'Front Attack':t.frontAtk+=v;break;case 'Back Attack':t.backAtk+=v;break;case 'Double Chance':t.double+=v;break;case 'Perfect Chance':t.perfect+=v;break;case 'Multi-hit Chance':t.multi+=v;break;case 'PvE Damage Boost':t.pveDb+=v;break;case 'Front Attack Damage Boost':t.frontDb+=v;break;case 'Back Attack Damage Boost':t.backDb+=v;break;case 'Combat Speed':t.cs+=v;break;}return t;}
 function dmgNum(str){const m=String(str??'').match(/-?\d[\d,]*\.?\d*/);return m?parseFloat(m[0].replace(/,/g,'')):NaN;}
 const DMG_ROLL_CACHE=new Map();
 function dmgRng(seed){let a=seed|0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -150,3 +148,119 @@ function dmgRankCompute(){const c=state.char;if(!c)return [];const s0=dmgSheet()
   rows.forEach((r,i)=>{r.roll=roll[i].mean;r.rollUp=roll[i].pUp;});
   const free=rows.filter(r=>!r.locked);if(!free.length)continue;const mx=Math.max(...free.map(r=>r.roll)),top=free.filter(r=>r.roll>=mx-0.0003).reduce((a,b)=>b.w<a.w?b:a);out.push({label,slot,item:eq.name,rows,top,K,locked:rows.filter(r=>r.locked).map(r=>r.name)});}
  return out.sort((a,b)=>b.top.roll-a.top.roll);}
+/* ---- Combat buff layer (Accuracy, Chanter and food buffs, Guaranteed Crit, parries, skill selection). dmgSheet, dmgModelBase and dmgApplyBase
+   add this layer on top of the plain model (dmgSheetCore, dmgModelCore, dmgApplyCore). The buffs and food panel is in 25-combat-buffs.js. ---- */
+// ---- stats: Accuracy (flat), PvE Accuracy, Accuracy increase, and the boss's Accuracy requirement ----
+Object.assign(DMG_DEFAULT, { acc: 1200, accPve: 0, acci: 0, accReq: 1200, parry: 10, parryDmg: 50, skillSel: [] });
+if (typeof DMG_SKILL_LIST !== 'undefined') for (const sk of DMG_SKILL_LIST) { DMG_DEFAULT[sk.k + '_sh'] = sk.sh || 0; DMG_DEFAULT[sk.k + '_lv'] = sk.lv || 1; DMG_DEFAULT[sk.k + '_gc'] = 0; }
+window.SHARE_SKILLS=[{k:'c_nobleaura',cls:'Cleric',name:"Noble Aura"},{k:'s_summonancients',cls:'Spiritmaster',name:"Summon: Ancient Spirit"},{k:'s_flameblessing',cls:'Spiritmaster',name:"Flame Blessing"},{k:'r_ensnaringtrap',cls:'Ranger',name:"Ensnaring Trap"},{k:'r_supportingfire',cls:'Ranger',name:"Supporting Fire"},{k:'s_coldstorm',cls:'Sorcerer',name:"Cold Storm"},{k:'s_delayedexplosi',cls:'Sorcerer',name:"Delayed Explosion"},{k:'s_firewall',cls:'Sorcerer',name:"Fire Wall"}];
+for (const sk of window.SHARE_SKILLS) { DMG_DEFAULT[sk.k + '_sh'] = 0; DMG_DEFAULT[sk.k + '_gc'] = 0; }
+{
+  const rename = (k, label) => { const f = DMG_FIELDS.find(x => x[0] === k); if (f) f[1] = label; };
+  rename('crit', 'Critical Hit, flat from all sources (before the Critical Hit increase %)');
+  rename('chi', 'Critical Hit increase (multiplies Critical Hit, Front/Back Critical Hit and buffs)');
+  for (const k of ['acc', 'accPve', 'acci']) { const i = DMG_FIELDS.findIndex(x => x[0] === k); if (i >= 0) DMG_FIELDS.splice(i, 1); }
+  const j = DMG_FIELDS.findIndex(f => f[0] === 'crit');
+  DMG_FIELDS.splice(j + 1, 0, ['acc', 'Accuracy, flat from all sources (before the Accuracy increase %)', ''], ['acci', 'Accuracy increase', '%'], ['accPve', 'PvE Accuracy (added after the increase)', '']);
+}
+for (const k of ['accReq', 'parry', 'parryDmg']) { const i = DMG_TARGET.findIndex(x => x[0] === k); if (i >= 0) DMG_TARGET.splice(i, 1); }
+DMG_TARGET.push(['accReq', 'Boss Accuracy requirement (Ludra: about 1,200)', ''], ['parry', 'Parry chance per 100 Accuracy short', '%'], ['parryDmg', 'Damage lost on a parried hit', '%']);
+if (typeof DMG_STEPS !== 'undefined' && !DMG_STEPS.some(x => x[0] === 'Accuracy')) DMG_STEPS.push(['Accuracy', 100]);
+
+// Critical Hit = (flat Critical Hit + Front/Back Critical Hit + buffs) x (1 + Critical Hit increase).
+// Accuracy = (flat Accuracy + buffs) x (1 + Accuracy increase) + PvE Accuracy.
+const dmgMulCrit = s => 1 + (+s.chi || 0) / 100, dmgMulAcc = s => 1 + (+s.acci || 0) / 100;
+const dmgAccTotal = s => ((s.acc || 0) + (s.bAccRaw || 0)) * dmgMulAcc(s) + (s.accPve || 0);
+
+// ---- buffs: Chanter and food (only one food is active in the game; the last one eaten replaces the previous) ----
+const DMG_FOODS = [
+  { id: 'gp', name: 'Grilled Pujery', tier: 'Common', atk: 15, crit: 0, acc: 50 },
+  { id: 'sp', name: 'Steamed Pujery', tier: 'Common', atk: 0, crit: 50, acc: 0, other: '50 Evasion' },
+  { id: 'cp', name: 'Conide Paste', tier: 'Common', atk: 0, crit: 50, acc: 0, other: '50 Block' },
+  { id: 'of', name: 'Ohkra Fried Meat', tier: 'Common', atk: 15, crit: 0, acc: 0 },
+  { id: 'agp', name: "Artisan's Grilled Pujery", tier: 'Rare', atk: 25, crit: 0, acc: 100 },
+  { id: 'aof', name: "Artisan's Ohkra Fried Meat", tier: 'Rare', atk: 25, crit: 0, acc: 0 },
+  { id: 'asp', name: "Artisan's Steamed Pujery", tier: 'Rare', atk: 0, crit: 100, acc: 0, other: '100 Evasion' },
+  { id: 'acp', name: "Artisan's Conide Paste", tier: 'Rare', atk: 0, crit: 100, acc: 0, other: '100 Block' },
+  { id: 'dbw', name: "Dark Dragon's Beef Wellington", tier: 'Epic', atk: 25, crit: 0, acc: 100, other: '250 Defense' },
+  { id: 'dsp', name: "Dark Dragon's Seafood Pasta", tier: 'Epic', atk: 0, crit: 100, acc: 0, other: '100 Evasion, 100 Block' },
+  { id: 'x1', name: 'Other food 1', tier: 'type its values', atk: 0, crit: 0, acc: 0, custom: true },
+  { id: 'x2', name: 'Other food 2', tier: 'type its values', atk: 0, crit: 0, acc: 0, custom: true }
+];
+const dmgBuffs = () => {
+  state.ui.dmg ??= {}; const b = state.ui.dmg.buffs ??= {}; b.val ??= {}; if (b.chA == null) b.chA = 100; if (b.chC == null) b.chC = 100;
+  if (b.food === undefined) { const old = b.foods ? Object.keys(b.foods).filter(k => b.foods[k]) : []; b.food = old.length ? old[old.length - 1] : ''; delete b.foods; }
+  return b;
+};
+const dmgFoodVals = (b, f) => f.custom ? Object.assign({ atk: 0, crit: 0, acc: 0 }, b.val[f.id] || {}) : { atk: f.atk, crit: f.crit, acc: f.acc };
+function dmgBuffTotals() {
+  const b = dmgBuffs(); let atk = 0, crit = 0, acc = 0;
+  if (b.chanter) { crit += +b.chC || 0; acc += +b.chA || 0; }
+  const f = DMG_FOODS.find(x => x.id === b.food);
+  if (f) { const v = dmgFoodVals(b, f); atk += +v.atk || 0; crit += +v.crit || 0; acc += +v.acc || 0; }
+  return { atk, crit, acc };
+}
+const dmgAllSkills = s => {
+  const cls = state.char && state.char.profile && state.char.profile.className;
+  return DMG_SKILL_LIST.filter(sk => sk.cls === cls).concat(window.SHARE_SKILLS.filter(sk => sk.cls === cls));
+};
+const dmgActiveSkills = s => {
+  const all = dmgAllSkills(s), sel = s.skillSel;
+  if (!Array.isArray(sel) || !sel.length) return all;
+  const on = new Set(sel);
+  return all.filter(sk => on.has(sk.k));
+};
+const dmgBuffed = s => { const mc = dmgMulCrit(s); return Object.assign({}, s, { atk: s.atk + (s.bAtk || 0), crit: (s.crit + (s.bCritRaw || 0)) * mc, frontCrit: (s.frontCrit || 0) * mc, backCrit: (s.backCrit || 0) * mc }); };
+const dmgGcShare = s => { let g = 0; for (const sk of dmgActiveSkills(s)) if (+s[sk.k + '_gc']) g += Math.max(0, Math.min(100, s[sk.k + '_sh'] || 0)) / 100; return Math.min(1, g); };
+const dmgCritRatio = b => {
+  const back = b.side === 'back', c = Math.min(0.5, Math.max(0, (b.crit + (back ? b.backCrit : b.frontCrit) - b.critResist) / 1000)),
+    Ab = ((b.atk * (1 + b.wdb / 100)) + (b.ab || 0)) * (1 + b.ai / 100) + b.pveAtk + b.bossAtk + (back ? b.backAtk : b.frontAtk), ca = b.critAtk || 0, cm = 1.5 + (b.cdb - b.critTol) / 100;
+  return ((Ab + ca) * cm) / ((Ab + c * ca) * (c * cm + 1 - c));
+};
+window.dmgCritChance = s => { const b = dmgBuffed(s), back = b.side === 'back'; return Math.min(0.5, Math.max(0, (b.crit + (back ? b.backCrit : b.frontCrit) - b.critResist) / 1000)); };
+function dmgSheet() {
+  const s = dmgSheetCore(), t = dmgBuffTotals();
+  const us = state.ui.dmg || {}; s.skillSel = Array.isArray(us.skillSel) ? us.skillSel.slice() : [];
+  s.bAtk = t.atk; s.bCritRaw = t.crit; s.bAccRaw = t.acc;
+  s.gcG = dmgGcShare(s); s.gcR0 = s.gcG > 0 ? dmgCritRatio(dmgBuffed(s)) : 1;
+  return s;
+}
+
+// Critical Attack is flat damage: it is left out of the dmgBuffed model and added at the end,
+// weighted by the crit chance (always 1 for the Guaranteed Crit share of your damage).
+function dmgModelBase(s) {
+  const b = dmgBuffed(Object.assign({}, s, { critAtk: 0 }));
+  let f = 1;
+  if (s.side !== 'back') {
+    const short = Math.max(0, (s.accReq || 0) - dmgAccTotal(s)), pc = Math.min(0.8, short / 100 * (s.parry || 0) / 100);
+    f = 1 - pc * Math.min(100, Math.max(0, s.parryDmg || 0)) / 100;
+  }
+  let gf = 1;
+  if (s.gcG > 0) gf = (1 - s.gcG) + s.gcG * dmgCritRatio(b) / s.gcR0;
+  const g = Math.min(1, Math.max(0, Number(s.gcG) || 0)), ca = Number(s.critAtk) || 0;
+  return dmgModelCore(b) * f * gf + (g + (1 - g) * window.dmgCritChance(s)) * ca;
+}
+
+function dmgSkillFactor(s) {
+  const act = dmgActiveSkills(s).filter(sk => DMG_SKILL_LIST.includes(sk));
+  let f = 1;
+  for (const sk of act) {
+    const sh = Math.max(0, Math.min(100, s[sk.k + '_sh'] || 0)) / 100;
+    if (!sh) continue;
+    f += sh * (dmgSkillHit(sk, s[sk.k + '_lv'], s.atk) / dmgSkillHit(sk, s[sk.k + '_l0'], s.atk) - 1);
+  }
+  return f;
+}
+function dmgApplyBase(s, name, v) {
+  // flat lines: the model multiplies by the increase %, so the earlier built-in multiplication is cancelled here
+  if (name === 'Critical Hit') return dmgApplyCore(s, name, v / dmgMulCrit(s));
+  if (name === 'Accuracy') { const t = Object.assign({}, s); t.acc = (t.acc || 0) + v; return t; }
+  if (name === 'Precision') { // each point: +0.1% Critical Hit increase and +0.1% Accuracy increase
+    const t = Object.assign({}, s); t.chi = (+s.chi || 0) + 0.1 * v; t.acci = (+s.acci || 0) + 0.1 * v; return t;
+  }
+  return dmgApplyCore(s, name, v);
+}
+function dmgSkillSteps() {
+  const s = dmgSheet(), act = dmgActiveSkills(s).filter(sk => DMG_SKILL_LIST.includes(sk));
+  return act.map(sk => [sk.name + ' level', 1]).concat(DMG_PASSIVES.filter(p => p.cls === (state.char && state.char.profile && state.char.profile.className)).map(p => [p.name + ' rank', 1]));
+}

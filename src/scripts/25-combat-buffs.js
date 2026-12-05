@@ -5,120 +5,6 @@
   if (typeof DMG_DEFAULT === 'undefined' || typeof DMG_FIELDS === 'undefined' || typeof DMG_TARGET === 'undefined' || typeof state === 'undefined' || typeof dmgSheet !== 'function' || typeof dmgModelBase !== 'function' || typeof dmgApplyBase !== 'function') { console.error('Combat buffs NOT applied: damage model not found'); window.__combatBuffsV11 = 'missing'; return; }
   window.__combatBuffsV11 = 1;
 
-  // ---- stats: Accuracy (flat), PvE Accuracy, Accuracy increase, and the boss's Accuracy requirement ----
-  Object.assign(DMG_DEFAULT, { acc: 1200, accPve: 0, acci: 0, accReq: 1200, parry: 10, parryDmg: 50, skillSel: [] });
-  if (typeof DMG_SKILL_LIST !== 'undefined') for (const sk of DMG_SKILL_LIST) { DMG_DEFAULT[sk.k + '_sh'] = sk.sh || 0; DMG_DEFAULT[sk.k + '_lv'] = sk.lv || 1; DMG_DEFAULT[sk.k + '_gc'] = 0; }
-  window.SHARE_SKILLS=[{k:'c_nobleaura',cls:'Cleric',name:"Noble Aura"},{k:'s_summonancients',cls:'Spiritmaster',name:"Summon: Ancient Spirit"},{k:'s_flameblessing',cls:'Spiritmaster',name:"Flame Blessing"},{k:'r_ensnaringtrap',cls:'Ranger',name:"Ensnaring Trap"},{k:'r_supportingfire',cls:'Ranger',name:"Supporting Fire"},{k:'s_coldstorm',cls:'Sorcerer',name:"Cold Storm"},{k:'s_delayedexplosi',cls:'Sorcerer',name:"Delayed Explosion"},{k:'s_firewall',cls:'Sorcerer',name:"Fire Wall"}];
-  for (const sk of window.SHARE_SKILLS) { DMG_DEFAULT[sk.k + '_sh'] = 0; DMG_DEFAULT[sk.k + '_gc'] = 0; }
-  {
-    const rename = (k, label) => { const f = DMG_FIELDS.find(x => x[0] === k); if (f) f[1] = label; };
-    rename('crit', 'Critical Hit, flat from all sources (before the Critical Hit increase %)');
-    rename('chi', 'Critical Hit increase (multiplies Critical Hit, Front/Back Critical Hit and buffs)');
-    for (const k of ['acc', 'accPve', 'acci']) { const i = DMG_FIELDS.findIndex(x => x[0] === k); if (i >= 0) DMG_FIELDS.splice(i, 1); }
-    const j = DMG_FIELDS.findIndex(f => f[0] === 'crit');
-    DMG_FIELDS.splice(j + 1, 0, ['acc', 'Accuracy, flat from all sources (before the Accuracy increase %)', ''], ['acci', 'Accuracy increase', '%'], ['accPve', 'PvE Accuracy (added after the increase)', '']);
-  }
-  for (const k of ['accReq', 'parry', 'parryDmg']) { const i = DMG_TARGET.findIndex(x => x[0] === k); if (i >= 0) DMG_TARGET.splice(i, 1); }
-  DMG_TARGET.push(['accReq', 'Boss Accuracy requirement (Ludra: about 1,200)', ''], ['parry', 'Parry chance per 100 Accuracy short', '%'], ['parryDmg', 'Damage lost on a parried hit', '%']);
-  if (typeof DMG_STEPS !== 'undefined' && !DMG_STEPS.some(x => x[0] === 'Accuracy')) DMG_STEPS.push(['Accuracy', 100]);
-
-  // Critical Hit = (flat Critical Hit + Front/Back Critical Hit + buffs) x (1 + Critical Hit increase).
-  // Accuracy = (flat Accuracy + buffs) x (1 + Accuracy increase) + PvE Accuracy.
-  const mulCrit = s => 1 + (+s.chi || 0) / 100, mulAcc = s => 1 + (+s.acci || 0) / 100;
-  const accTotal = s => ((s.acc || 0) + (s.bAccRaw || 0)) * mulAcc(s) + (s.accPve || 0);
-
-  // ---- buffs: Chanter and food (only one food is active in the game; the last one eaten replaces the previous) ----
-  const FOODS = [
-    { id: 'gp', name: 'Grilled Pujery', tier: 'Common', atk: 15, crit: 0, acc: 50 },
-    { id: 'sp', name: 'Steamed Pujery', tier: 'Common', atk: 0, crit: 50, acc: 0, other: '50 Evasion' },
-    { id: 'cp', name: 'Conide Paste', tier: 'Common', atk: 0, crit: 50, acc: 0, other: '50 Block' },
-    { id: 'of', name: 'Ohkra Fried Meat', tier: 'Common', atk: 15, crit: 0, acc: 0 },
-    { id: 'agp', name: "Artisan's Grilled Pujery", tier: 'Rare', atk: 25, crit: 0, acc: 100 },
-    { id: 'aof', name: "Artisan's Ohkra Fried Meat", tier: 'Rare', atk: 25, crit: 0, acc: 0 },
-    { id: 'asp', name: "Artisan's Steamed Pujery", tier: 'Rare', atk: 0, crit: 100, acc: 0, other: '100 Evasion' },
-    { id: 'acp', name: "Artisan's Conide Paste", tier: 'Rare', atk: 0, crit: 100, acc: 0, other: '100 Block' },
-    { id: 'dbw', name: "Dark Dragon's Beef Wellington", tier: 'Epic', atk: 25, crit: 0, acc: 100, other: '250 Defense' },
-    { id: 'dsp', name: "Dark Dragon's Seafood Pasta", tier: 'Epic', atk: 0, crit: 100, acc: 0, other: '100 Evasion, 100 Block' },
-    { id: 'x1', name: 'Other food 1', tier: 'type its values', atk: 0, crit: 0, acc: 0, custom: true },
-    { id: 'x2', name: 'Other food 2', tier: 'type its values', atk: 0, crit: 0, acc: 0, custom: true }
-  ];
-  const B = () => {
-    state.ui.dmg ??= {}; const b = state.ui.dmg.buffs ??= {}; b.val ??= {}; if (b.chA == null) b.chA = 100; if (b.chC == null) b.chC = 100;
-    if (b.food === undefined) { const old = b.foods ? Object.keys(b.foods).filter(k => b.foods[k]) : []; b.food = old.length ? old[old.length - 1] : ''; delete b.foods; }
-    return b;
-  };
-  const fv = (b, f) => f.custom ? Object.assign({ atk: 0, crit: 0, acc: 0 }, b.val[f.id] || {}) : { atk: f.atk, crit: f.crit, acc: f.acc };
-  function totals() {
-    const b = B(); let atk = 0, crit = 0, acc = 0;
-    if (b.chanter) { crit += +b.chC || 0; acc += +b.chA || 0; }
-    const f = FOODS.find(x => x.id === b.food);
-    if (f) { const v = fv(b, f); atk += +v.atk || 0; crit += +v.crit || 0; acc += +v.acc || 0; }
-    return { atk, crit, acc };
-  }
-  const allSkills = s => {
-    const cls = state.char && state.char.profile && state.char.profile.className;
-    return DMG_SKILL_LIST.filter(sk => sk.cls === cls).concat(window.SHARE_SKILLS.filter(sk => sk.cls === cls));
-  };
-  const activeSkills = s => {
-    const all = allSkills(s), sel = s.skillSel;
-    if (!Array.isArray(sel) || !sel.length) return all;
-    const on = new Set(sel);
-    return all.filter(sk => on.has(sk.k));
-  };
-  const buffed = s => { const mc = mulCrit(s); return Object.assign({}, s, { atk: s.atk + (s.bAtk || 0), crit: (s.crit + (s.bCritRaw || 0)) * mc, frontCrit: (s.frontCrit || 0) * mc, backCrit: (s.backCrit || 0) * mc }); };
-  const gcShare = s => { let g = 0; for (const sk of activeSkills(s)) if (+s[sk.k + '_gc']) g += Math.max(0, Math.min(100, s[sk.k + '_sh'] || 0)) / 100; return Math.min(1, g); };
-  const critRatio = b => {
-    const back = b.side === 'back', c = Math.min(0.5, Math.max(0, (b.crit + (back ? b.backCrit : b.frontCrit) - b.critResist) / 1000)),
-      Ab = ((b.atk * (1 + b.wdb / 100)) + (b.ab || 0)) * (1 + b.ai / 100) + b.pveAtk + b.bossAtk + (back ? b.backAtk : b.frontAtk), ca = b.critAtk || 0, cm = 1.5 + (b.cdb - b.critTol) / 100;
-    return ((Ab + ca) * cm) / ((Ab + c * ca) * (c * cm + 1 - c));
-  };
-  window.dmgCritChance = s => { const b = buffed(s), back = b.side === 'back'; return Math.min(0.5, Math.max(0, (b.crit + (back ? b.backCrit : b.frontCrit) - b.critResist) / 1000)); };
-  const oSheet = window.dmgSheet;
-  window.dmgSheet = function () {
-    const s = oSheet.apply(this, arguments), t = totals();
-    const us = state.ui.dmg || {}; s.skillSel = Array.isArray(us.skillSel) ? us.skillSel.slice() : [];
-    s.bAtk = t.atk; s.bCritRaw = t.crit; s.bAccRaw = t.acc;
-    s.gcG = gcShare(s); s.gcR0 = s.gcG > 0 ? critRatio(buffed(s)) : 1;
-    return s;
-  };
-
-  const oBase = window.dmgModelBase;
-  // Critical Attack is flat damage: it is left out of the buffed model and added at the end,
-  // weighted by the crit chance (always 1 for the Guaranteed Crit share of your damage).
-  window.dmgModelBase = function (s) {
-    const b = buffed(Object.assign({}, s, { critAtk: 0 }));
-    let f = 1;
-    if (s.side !== 'back') {
-      const short = Math.max(0, (s.accReq || 0) - accTotal(s)), pc = Math.min(0.8, short / 100 * (s.parry || 0) / 100);
-      f = 1 - pc * Math.min(100, Math.max(0, s.parryDmg || 0)) / 100;
-    }
-    let gf = 1;
-    if (s.gcG > 0) gf = (1 - s.gcG) + s.gcG * critRatio(b) / s.gcR0;
-    const g = Math.min(1, Math.max(0, Number(s.gcG) || 0)), ca = Number(s.critAtk) || 0;
-    return oBase(b) * f * gf + (g + (1 - g) * window.dmgCritChance(s)) * ca;
-  };
-
-  window.dmgSkillFactor = function (s) {
-    const act = activeSkills(s).filter(sk => DMG_SKILL_LIST.includes(sk));
-    let f = 1;
-    for (const sk of act) {
-      const sh = Math.max(0, Math.min(100, s[sk.k + '_sh'] || 0)) / 100;
-      if (!sh) continue;
-      f += sh * (dmgSkillHit(sk, s[sk.k + '_lv'], s.atk) / dmgSkillHit(sk, s[sk.k + '_l0'], s.atk) - 1);
-    }
-    return f;
-  };
-  const oApply = window.dmgApplyBase;
-  window.dmgApplyBase = function (s, name, v) {
-    // flat lines: the model multiplies by the increase %, so the earlier built-in multiplication is cancelled here
-    if (name === 'Critical Hit') return oApply.call(this, s, name, v / mulCrit(s));
-    if (name === 'Accuracy') { const t = Object.assign({}, s); t.acc = (t.acc || 0) + v; return t; }
-    if (name === 'Precision') { // each point: +0.1% Critical Hit increase and +0.1% Accuracy increase
-      const t = Object.assign({}, s); t.chi = (+s.chi || 0) + 0.1 * v; t.acci = (+s.acci || 0) + 0.1 * v; return t;
-    }
-    return oApply.apply(this, arguments);
-  };
-
   // ---- characters.json: Accuracy parts and increase ----
   // stat 318 = Accuracy, stat 104 = Accuracy Bonus (inferred: gear, stones, Genus), stat 110 = PvE Accuracy, stat 427 = Accuracy increase
   if (typeof window.dmgApplyJsonStep === 'function') window.dmgApplyJsonStep(function (text, r) {
@@ -150,13 +36,13 @@
     return h;
   }
   function panel() {
-    const b = B(), s = window.dmgSheet(), u = state.ui.dmg || {}, back = s.side === 'back', pos = back ? s.backCrit : s.frontCrit, mc = mulCrit(s), ma = mulAcc(s);
+    const b = dmgBuffs(), s = window.dmgSheet(), u = state.ui.dmg || {}, back = s.side === 'back', pos = back ? s.backCrit : s.frontCrit, mc = dmgMulCrit(s), ma = dmgMulAcc(s);
     const flatCrit = s.crit + s.bCritRaw + pos, critAll = flatCrit * mc, chance = Math.min(0.5, Math.max(0, (critAll - s.critResist) / 1000)), capNeed = Math.max(0, s.critResist + 500 - critAll);
-    const accAll = accTotal(s), short = Math.max(0, s.accReq - accAll);
-    const act = activeSkills(s), gcNames = act.filter(sk => +s[sk.k + '_gc'] && (s[sk.k + '_sh'] || 0) > 0).map(sk => sk.name);
+    const accAll = dmgAccTotal(s), short = Math.max(0, s.accReq - accAll);
+    const act = dmgActiveSkills(s), gcNames = act.filter(sk => +s[sk.k + '_gc'] && (s[sk.k + '_sh'] || 0) > 0).map(sk => sk.name);
     const gcLine = s.gcG > 0 ? `<br>Guaranteed Crit: ${f0(s.gcG * 100)}% of your damage (${esc(gcNames.join(', '))}) always crits, so extra Critical Hit only helps the other ${f0((1 - s.gcG) * 100)}%.` : '';
     const num = (id, key, v, lab) => `<label class="muted" style="font-size:11px">${lab} <input type="number" step="any" data-buffv="${id}" data-key="${key}" value="${v}" style="width:60px"></label> `;
-    const rows = FOODS.map(f => { const v = fv(b, f); return `<tr><td style="white-space:nowrap"><label><input type="checkbox" data-buff="food" data-id="${f.id}"${b.food === f.id ? ' checked' : ''}> ${esc(f.name)}</label> <span class="muted" style="font-size:11px">${esc(f.tier)}</span></td><td>${f.custom ? num(f.id, 'atk', v.atk, 'Attack') + num(f.id, 'crit', v.crit, 'Crit') + num(f.id, 'acc', v.acc, 'Accuracy') : ''}${chips(v, f)}</td></tr>`; }).join('');
+    const rows = DMG_FOODS.map(f => { const v = dmgFoodVals(b, f); return `<tr><td style="white-space:nowrap"><label><input type="checkbox" data-buff="food" data-id="${f.id}"${b.food === f.id ? ' checked' : ''}> ${esc(f.name)}</label> <span class="muted" style="font-size:11px">${esc(f.tier)}</span></td><td>${f.custom ? num(f.id, 'atk', v.atk, 'Attack') + num(f.id, 'crit', v.crit, 'Crit') + num(f.id, 'acc', v.acc, 'Accuracy') : ''}${chips(v, f)}</td></tr>`; }).join('');
     const fileLine = u.accParts ? `<p class="muted">From characters.json: Accuracy ${f0(u.accParts.base)} + Accuracy Bonus ${f0(u.accParts.bonus)} = ${f0(u.accParts.base + u.accParts.bonus)} flat, Accuracy increase ${f0(s.acci)}%, PvE Accuracy ${f0(s.accPve)}. The Accuracy Bonus stat (id 104) is inferred, not confirmed, so compare the total below with your stat window and correct the field if it differs.</p>` : '';
     return `<h4>Buffs and food</h4><div id="buffbox"><label><input type="checkbox" data-buff="chanter"${b.chanter ? ' checked' : ''}> <b>Chanter buff</b> active: +<input type="number" step="any" data-buff="chA" value="${b.chA}" style="width:58px"> Accuracy and +<input type="number" step="any" data-buff="chC" value="${b.chC}" style="width:58px"> Critical Hit</label>
     <div class="scroll"><table><tr><th>Food (one at a time)</th><th>Effect</th></tr>${rows}</table></div>
@@ -166,11 +52,6 @@
     Critical Hit: (${f0(s.crit)} + ${f0(s.bCritRaw)} buffs + ${f0(pos)} ${back ? 'back' : 'front'}) × ${mc.toFixed(3)} = <b>${f0(critAll)}</b> against ${f0(s.critResist)} resist, crit chance <b>${(chance * 100).toFixed(1)}%</b>${chance >= 0.5 ? ', at the 50% cap.' : ', ' + f0(capNeed) + ' more Critical Hit reaches the 50% cap.'}<br>
     Accuracy: (${f0(s.acc)} + ${f0(s.bAccRaw)} buffs) × ${ma.toFixed(3)} + ${f0(s.accPve)} PvE = <b>${f0(accAll)}</b> of ${f0(s.accReq)} needed${short > 0 ? ' (<span style="color:#e8c577">' + f0(short) + ' short' + (back ? ', but back attacks skip the check' : '') + '</span>)' : ' (<span style="color:#8fd694">enough, no parries</span>)'}.${gcLine}</p></div>`;
   }
-  const oSteps = window.dmgSkillSteps;
-  if (typeof oSteps === 'function') window.dmgSkillSteps = function () {
-    const s = dmgSheet(), act = activeSkills(s).filter(sk => DMG_SKILL_LIST.includes(sk));
-    return act.map(sk => [sk.name + ' level', 1]).concat(DMG_PASSIVES.filter(p => p.cls === (state.char && state.char.profile && state.char.profile.className)).map(p => [p.name + ' rank', 1]));
-  };
 
   document.addEventListener('change', e => {
     const t = e.target; if (!t || !t.dataset) return;
@@ -191,7 +72,7 @@
   });
   document.addEventListener('change', e => {
     const t = e.target; if (!t || !t.dataset || !t.closest || !t.closest('#buffbox')) return;
-    const b = B();
+    const b = dmgBuffs();
     if (t.dataset.buff === 'chanter') b.chanter = t.checked;
     else if (t.dataset.buff === 'food') b.food = t.checked ? t.dataset.id : '';
     else if (t.dataset.buff === 'chA' || t.dataset.buff === 'chC') b[t.dataset.buff] = +t.value || 0;
