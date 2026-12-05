@@ -87,13 +87,11 @@
     if (keys.length === 1) { use(j, keys[0]); return; }
     pending = j; msg('This file has ' + keys.length + ' characters.'); chooser(j);
   }
-  const prev = window.renderChar;
-  window.renderChar = function () {
-    const r = prev.apply(this, arguments);
+  charRenderStep(function () {
     try {
-      if (state.char) return r;
+      if (state.char) return;
       const box = document.getElementById('cresult');
-      if (!box || box.querySelector('#cjsonbtn')) return r;
+      if (!box || box.querySelector('#cjsonbtn')) return;
       box.insertAdjacentHTML('beforeend',
         '<div class="card" id="cjsonbox"><h4>Load from characters.json</h4>' +
         '<p class="muted">No lookup needed. Load the characters.json file the Questlog app keeps on your PC. It fills in your stats, skill levels, equipment and soulbind lines.</p>' +
@@ -102,8 +100,7 @@
       document.getElementById('cjsonbtn').onclick = start;
       if (pending) chooser(pending);
     } catch (e) { console.error(e); }
-    return r;
-  };
+  });
   window.__charJsonOffline = { use, buildChar };
   if (!state.char) { try { window.renderChar(); } catch (e) {} }
 })();

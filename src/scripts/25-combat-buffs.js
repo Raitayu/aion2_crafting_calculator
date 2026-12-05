@@ -121,9 +121,7 @@
 
   // ---- characters.json: Accuracy parts and increase ----
   // stat 318 = Accuracy, stat 104 = Accuracy Bonus (inferred: gear, stones, Genus), stat 110 = PvE Accuracy, stat 427 = Accuracy increase
-  const oJson = window.dmgApplyJson;
-  if (typeof oJson === 'function') window.dmgApplyJson = function (text) {
-    const r = oJson.apply(this, arguments);
+  if (typeof window.dmgApplyJsonStep === 'function') window.dmgApplyJsonStep(function (text, r) {
     try {
       const j = JSON.parse(text), chars = j.characters || {}, keys = Object.keys(chars), p = (state.char && state.char.profile) || {}, ids = (state.char && state.char.ids) || {}, name = String(p.characterName || '').toLowerCase();
       const same = k => chars[k] && String(chars[k].name || '').toLowerCase() === name;
@@ -137,7 +135,7 @@
       }
     } catch (e) { console.error(e); }
     return r;
-  };
+  });
 
   // ---- panel in the Character tab ----
   const f0 = x => (Math.round(x * 10) / 10).toLocaleString('en-US');

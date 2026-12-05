@@ -74,6 +74,14 @@
     return h ? fn(h) : 'The damage panel is empty';
   }
 
+  // ---- character page checks: they restore your saved damage stats and your loaded character
+  function jsn(fn) {
+    need('dmgApplyJson');
+    const had = state.ui.dmg !== undefined, keep = had ? JSON.parse(JSON.stringify(state.ui.dmg)) : undefined, msg = window.__pasteMsg;
+    try { return fn(); }
+    finally { if (had) state.ui.dmg = keep; else delete state.ui.dmg; window.__pasteMsg = msg; save(); }
+  }
+
   const tests = [
     ['Each stat line changes exactly its own field by the value (no double counting)', () => {
       need('dmgApplyBase'); const s = base(), bad = [];
@@ -328,6 +336,33 @@
       for (const [sel, what] of [['#dmgpastego', 'Apply pasted stats'], ['#dmgloadjson', 'Load characters.json'], ['#dmgranktoggle', 'rank toggle']]) { const el = box.querySelector(sel); if (el && !el.onclick) bad.push(what); }
       const w = box.querySelector('#dmgworth'); if (w && !w.ontoggle) bad.push('worth table toggle');
       return bad.length ? 'Not wired: ' + bad.join(', ') : true;
+    }],
+    ['characters.json: a file without your character gives the "not found" message and a hint where to load another one', () => jsn(() => {
+      const r = String(window.dmgApplyJson(JSON.stringify({ characters: { '1:1': { name: 'Zz Nobody' }, '2:1': { name: 'Zz Nobody Two' } } })));
+      return /was not found in the file/.test(r) && /use "Load characters\.json" at the top of this page\.$/.test(r) ? true : 'Got: ' + r.slice(-200);
+    })],
+    ['characters.json: a file with no characters in it gives the "not found" message', () => jsn(() => {
+      const r = String(window.dmgApplyJson(JSON.stringify({ characters: {} })));
+      return /was not found in the file/.test(r) ? true : 'Got: ' + r.slice(-200);
+    })],
+    ['characters.json: Accuracy parts and Accuracy increase are filled in from the stats', () => jsn(() => {
+      const c = { name: 'Zz Solo', class: 'gladiator', stats: [{ stat: 317, value: 1000 }, { stat: 31, value: 100 }, { stat: 33, value: 120 }, { stat: 318, value: 1000 }, { stat: 104, value: 250 }, { stat: 110, value: 30 }, { stat: 427, value: 1250 }] };
+      const r = String(window.dmgApplyJson(JSON.stringify({ characters: { '1:1': c } }))), u = state.ui.dmg || {};
+      const ok = u.acc === '1250' && u.accPve === '30' && u.acci === '12.5' && u.accParts && u.accParts.base === 1000 && u.accParts.bonus === 250;
+      return ok ? true : 'acc ' + u.acc + ', pve ' + u.accPve + ', increase ' + u.acci + ', parts ' + JSON.stringify(u.accParts) + ' (message: ' + r.slice(0, 80) + ')';
+    })],
+    ['Character page: with no character the empty-state box is shown, once', () => {
+      need('renderChar'); const box = document.getElementById('cresult'); if (!box || !state.char) SKIP('load a character first (Character tab)');
+      const keep = state.char;
+      try {
+        state.char = null; window.renderChar(); const h = box.innerHTML;
+        return /No character loaded yet/.test(h) && !/id="cjsonbox"/.test(h) && (h.match(/cc-empty/g) || []).length === 1 ? true : 'Got: ' + h.slice(0, 160);
+      } finally { state.char = keep; window.renderChar(); }
+    }],
+    ['Character page: a loaded character is shown as the hero card with the stats box', () => {
+      need('renderChar'); const box = document.getElementById('cresult'); if (!box || !state.char) SKIP('load a character first (Character tab)');
+      window.renderChar(); const h = box.innerHTML;
+      return /cc-hero/.test(h) && /id="dmgbox"/.test(h) && /cc-last/.test(h) ? true : 'Missing: ' + ['cc-hero', 'id="dmgbox"', 'cc-last'].filter(s => h.indexOf(s) < 0).join(', ');
     }]
   ];
 

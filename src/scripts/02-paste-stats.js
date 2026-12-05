@@ -16,7 +16,7 @@ window.dmgApplyPaste=function(text){const m=window.dmgParseStats(text);
  const vals={atk:m['Attack']+(m['Min Attack']+m['Max Attack'])/2};
  for(const [n,k] of Object.entries(MAP))if(Number.isFinite(m[n]))vals[k]=m[n];
  return setVals(vals,'Filled '+Object.keys(vals).length+' fields from the pasted list. PvP and status-effect lines were ignored. Fields not on the list (boss resists, skills, side) are unchanged.');};
-window.dmgApplyJson=function(text){let j;try{j=JSON.parse(text);}catch(e){return 'That file is not valid JSON.';}
+const dmgApplyJsonBase=function(text){let j;try{j=JSON.parse(text);}catch(e){return 'That file is not valid JSON.';}
  const chars=j.characters||{},p=(state.char&&state.char.profile)||{},ids=(state.char&&state.char.ids)||{},name=String(p.characterName||'').toLowerCase();
  const keys=Object.keys(chars),same=k=>chars[k]&&String(chars[k].name||'').toLowerCase()===name;
  const key=keys.find(k=>same(k)&&(!ids.serverId||k.indexOf(String(ids.serverId)+':')===0))||keys.find(same);
@@ -30,6 +30,10 @@ window.dmgApplyJson=function(text){let j;try{j=JSON.parse(text);}catch(e){return
  const when=c.savedAt?new Date(c.savedAt).toLocaleString('en-GB'):'unknown time';
  const n=Object.keys(vals).length-got.length;
  return setVals(vals,'Loaded '+n+' stats'+(got.length?' and skill levels ('+got.join(', ')+')':(Object.keys(sk).length?'':' (no skill-level mapping for class '+(c.class||'?')+' yet)'))+' for '+(c.name||key)+' from characters.json (saved '+when+'). Combat Speed is the stored value and may include active temporary effects. Fields not in the file (boss resists, share of damage, side) are unchanged.');};
+/* Scripts that add to the result register a step: window.dmgApplyJsonStep(function (text, result) { ...; return result; }). Steps run in load order. */
+const JSON_STEPS=[];
+window.dmgApplyJsonStep=function(f){JSON_STEPS.push(f);};
+window.dmgApplyJson=function(text){let r=dmgApplyJsonBase(text);for(const f of JSON_STEPS)r=f(text,r);return r;};
 async function pickFile(fi){
  if(window.showOpenFilePicker){try{const [h]=await window.showOpenFilePicker({id:'questlog-characters',types:[{description:'JSON file',accept:{'application/json':['.json']}}]});return await h.getFile();}catch(e){if(e&&e.name==='AbortError')return null;}}
  return new Promise(res=>{fi.onchange=()=>res(fi.files[0]||null);fi.click();});}

@@ -157,14 +157,12 @@
       pb.parentNode.insertBefore(det, pb); det.appendChild(pb);
     }
   }
-  const oR = window.renderChar;
-  window.renderChar = function () { const r = oR.apply(this, arguments); try { decorate(); } catch (e) { console.error(e); } return r; };
+  charRenderStep(function () { try { decorate(); } catch (e) { console.error(e); } });
   // the speed patch re-renders without going through window.renderChar, so decorate whenever the result box changes
   const res = $id('cresult');
   if (res) { let q = 0; new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; try { decorate(); } catch (e) { console.error(e); } }); }).observe(res, { childList: true }); }
   // a clearer message when the old stats loader cannot find the loaded character in the file
-  const oJ = window.dmgApplyJson;
-  if (typeof oJ === 'function') window.dmgApplyJson = function () { const r = oJ.apply(this, arguments); return /was not found in the file/.test(String(r)) ? r + ' To load a different character from a file, use "Load characters.json" at the top of this page.' : r; };
+  if (typeof window.dmgApplyJsonStep === 'function') window.dmgApplyJsonStep(function (text, r) { return /was not found in the file/.test(String(r)) ? r + ' To load a different character from a file, use "Load characters.json" at the top of this page.' : r; });
   try { decorate(); if (state.char) renderChar(); } catch (e) { console.error(e); }
 })();
 

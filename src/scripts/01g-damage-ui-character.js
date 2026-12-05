@@ -26,7 +26,7 @@ function dmgHtmlStep(f){DMG_HTML_STEPS.push(f);}
 function dmgWireStep(f){DMG_WIRE_STEPS.push(f);}
 function dmgHtml(){let h=dmgHtmlBase();for(const f of DMG_HTML_STEPS)h=f(h);return h;}
 function dmgWire(box){dmgWireBase(box);for(const f of DMG_WIRE_STEPS)f(box);}
-function renderChar(){charSelectOptions();const box=$('cresult'),c=state.char;if(!box)return;
+function renderCharBase(){charSelectOptions();const box=$('cresult'),c=state.char;if(!box)return;
  if(!c){box.innerHTML='<p class="muted">No character loaded yet.</p>';return;}
  const p=c.profile||{};
  const ilv=(c.attrs||[]).find(a=>a.type==='ItemLevel')?.value,hasIl=ilv!=null&&Number.isFinite(+ilv);
@@ -36,3 +36,7 @@ function renderChar(){charSelectOptions();const box=$('cresult'),c=state.char;if
  box.innerHTML=card+dmgHtml();
  const img=box.querySelector('#cpic img');if(img){img.onerror=()=>{img.remove();const f=box.querySelector('.char-fallback');if(f)f.hidden=false;};}
  dmgWire(box);}
+/* The Character tab is built by renderCharBase(); scripts that add to it register a step with charRenderStep(function () {...}). Steps run in load order. */
+const CHAR_STEPS=[];
+function charRenderStep(f){CHAR_STEPS.push(f);}
+function renderChar(){renderCharBase();for(const f of CHAR_STEPS)f();}
