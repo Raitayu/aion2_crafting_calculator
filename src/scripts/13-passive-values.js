@@ -14,12 +14,10 @@
   // 4. editable rows in "What a bit more of each stat is worth"
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const num = t => { const v = parseFloat(String(t).replace(/[%,\s]/g, '')); return Number.isFinite(v) ? v : ''; };
-  const oHtml = window.dmgHtml;
-  window.dmgHtml = function () {
-    let h = oHtml.apply(this, arguments);
+  dmgHtmlStep(function (h) {
     try { h = decorate(h); } catch (e) { console.error(e); }
     return h;
-  };
+  });
   function decorate(h) {
     if (!h || typeof h !== 'string') return h;
     const mark = h.indexOf('What a bit more of each stat is worth');

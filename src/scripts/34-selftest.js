@@ -67,6 +67,13 @@
     finally { if (had) state.refresh[sid] = old; else delete state.refresh[sid]; state.caches[sid] = oc; window.renderRefresh(); }
   }
 
+  // ---- damage panel checks: they need a loaded character (Character tab)
+  function dp(fn) {
+    need('dmgHtml'); if (!state.char) SKIP('load a character first (Character tab)');
+    let h; try { h = window.dmgHtml(); } catch (e) { return 'dmgHtml threw: ' + e.message; }
+    return h ? fn(h) : 'The damage panel is empty';
+  }
+
   const tests = [
     ['Each stat line changes exactly its own field by the value (no double counting)', () => {
       need('dmgApplyBase'); const s = base(), bad = [];
@@ -306,6 +313,21 @@
       if (window.__gamedataV1 !== 1 || !document.getElementById('ktable')) SKIP('game data not loaded');
       window.renderCook(); const t = document.getElementById('ktable').textContent;
       return /Dishes per attempt/.test(t) ? true : 'A different table is shown: ' + t.slice(0, 120);
+    }],
+    ['Damage panel: the stats loader and the attack check are part of the panel', () => dp(h => /id="dmgpastebox"/.test(h) && /id="dmgattackcheck"/.test(h) ? true : 'Missing: ' + ['dmgpastebox', 'dmgattackcheck'].filter(i => h.indexOf('id="' + i + '"') < 0).join(', '))],
+    ['Damage panel: the rank list and the worth table are collapsible', () => dp(h => /id="dmgrankwrap"/.test(h) && /id="dmgworth"/.test(h) ? true : 'Missing: ' + ['dmgrankwrap', 'dmgworth'].filter(i => h.indexOf('id="' + i + '"') < 0).join(', '))],
+    ['Damage panel: "Set my current lines" is collapsible', () => dp(h => /id="dmgovwrap"/.test(h) ? true : 'dmgovwrap is missing')],
+    ['Damage panel: the buffs and food panel is inside the damage box', () => dp(h => { const i = h.indexOf('id="buffbox"'), j = h.lastIndexOf('</details>'); return i > h.indexOf('id="dmgbox"') && i < j ? true : 'buffbox position ' + i + ', box end ' + j; })],
+    ['Damage panel: the passive rows can be edited', () => dp(h => {
+      if (typeof dmgPassiveNames !== 'function' || !dmgPassiveNames().size) SKIP('this class has no passives');
+      return /data-pv="/.test(h) ? true : 'No editable passive row found';
+    })],
+    ['Damage panel: every part is wired up (buttons and toggles respond)', () => {
+      need('dmgWire'); if (!state.char || !document.getElementById('cresult')) SKIP('load a character first (Character tab)');
+      const box = document.getElementById('cresult'), bad = [];
+      for (const [sel, what] of [['#dmgpastego', 'Apply pasted stats'], ['#dmgloadjson', 'Load characters.json'], ['#dmgranktoggle', 'rank toggle']]) { const el = box.querySelector(sel); if (el && !el.onclick) bad.push(what); }
+      const w = box.querySelector('#dmgworth'); if (w && !w.ontoggle) bad.push('worth table toggle');
+      return bad.length ? 'Not wired: ' + bad.join(', ') : true;
     }]
   ];
 

@@ -185,13 +185,12 @@
     state.ui.dmg ??= {}; state.ui.dmg[t.dataset.gc] = t.checked ? 1 : 0; save();
   });
 
-  const oHtml = window.dmgHtml;
-  window.dmgHtml = function () {
-    const h = oHtml.apply(this, arguments); if (!h) return h;
+  dmgHtmlStep(function (h) {
+    if (!h) return h;
     const mark = '<h4>What a bit more of each stat is worth</h4>', i = h.indexOf(mark);
     if (i >= 0) return h.slice(0, i) + panel() + h.slice(i);
     const k = h.lastIndexOf('</details>'); return k >= 0 ? h.slice(0, k) + panel() + h.slice(k) : h + panel();
-  };
+  });
   document.addEventListener('change', e => {
     const t = e.target; if (!t || !t.dataset || !t.closest || !t.closest('#buffbox')) return;
     const b = B();

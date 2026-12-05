@@ -33,21 +33,19 @@ window.dmgApplyJson=function(text){let j;try{j=JSON.parse(text);}catch(e){return
 async function pickFile(fi){
  if(window.showOpenFilePicker){try{const [h]=await window.showOpenFilePicker({id:'questlog-characters',types:[{description:'JSON file',accept:{'application/json':['.json']}}]});return await h.getFile();}catch(e){if(e&&e.name==='AbortError')return null;}}
  return new Promise(res=>{fi.onchange=()=>res(fi.files[0]||null);fi.click();});}
-const oH=window.dmgHtml;
-window.dmgHtml=function(){let h=oH();if(!h)return h;const u=(state.ui&&state.ui.dmg)||{};
+dmgHtmlStep(function(h){if(!h)return h;const u=(state.ui&&state.ui.dmg)||{};
  const warn=u.ab===undefined?'<p class="warn">The Attack field now means Attack plus the average weapon roll, before Weapon Damage Boost and Attack increase. Values entered earlier used another meaning, so load or paste your stats below to refresh them.</p>':'';
  const box='<div class="card" id="dmgpastebox"><h4>Load character stats</h4><p class="muted">Option 1: load the characters.json file the Questlog app keeps on your PC. In the file window, type <code>%appdata%\\Questlog\\aion-2</code> in the File name box and press Enter. Chrome and Edge remember that folder for next time. It is read in your browser only. Option 2: paste the Stats list from the Questlog app. PvP stats and status effects are ignored.</p>'+warn+'<p><button type="button" id="dmgloadjson">Load characters.json</button> <button type="button" id="dmgcopypath">Copy folder path</button><input type="file" id="dmgjsonfile" accept=".json" hidden> <span id="dmgjsonmsg" class="muted"></span></p><textarea id="dmgpaste" style="height:90px" placeholder="Or paste the Stats list here"></textarea><p><button type="button" id="dmgpastego">Apply pasted stats</button> <span id="dmgpastemsg" class="muted">'+(window.__pasteMsg||'')+'</span></p></div>';
  const s=dmgSheet(),calc=(s.atk+(s.ab||0))*(1+s.ai/100),ig=u.ingameAtk,hasIg=ig!==undefined&&ig!==''&&ig!==null&&Number.isFinite(+ig),f0=x=>Math.round(x).toLocaleString('en-US');
  let st='<span class="muted">Type your in-game Attack to compare.</span>';
  if(hasIg){const d=calc-(+ig);st=Math.abs(d)<=Math.max(3,calc*0.002)?'<span class="ok">Matches the game (difference '+(d>=0?'+':'')+d.toFixed(1)+', within rounding).</span>':'<span class="bad">Differs by '+(d>=0?'+':'')+f0(d)+'. Check Attack, Min/Max Attack, Attack Bonus and Attack increase against your stat window.</span>';}
  const chk='<div class="card" id="dmgattackcheck"><h4>Attack check</h4><p>Calculated Attack: <b>'+f0(calc)+'</b> <span class="muted">= ('+f0(s.atk)+' + '+f0(s.ab||0)+') x (1 + '+s.ai+'%)</span></p><label class="dmg-f"><span>In-game Attack (the big Attack number in your stat window)</span><input type="number" step="any" data-dmg="ingameAtk" value="'+(hasIg?esc(String(ig)):'')+'"></label><p>'+st+'</p><p class="muted">The in-game Attack ignores Weapon Damage Boost, which only the damage model applies. A difference of a few points is normal rounding.</p></div>';
- return h.replace('<div class="dmg-grid">',box+chk+'<div class="dmg-grid">');};
-const oW=window.dmgWire;
-window.dmgWire=function(box){oW(box);
+ return h.replace('<div class="dmg-grid">',box+chk+'<div class="dmg-grid">');});
+dmgWireStep(function(box){
  const b=box.querySelector('#dmgpastego');if(b)b.onclick=()=>{const r=window.dmgApplyPaste(box.querySelector('#dmgpaste').value);if(/^Filled/.test(r))renderChar();else box.querySelector('#dmgpastemsg').textContent=r;};
  const lb=box.querySelector('#dmgloadjson'),fi=box.querySelector('#dmgjsonfile'),cp=box.querySelector('#dmgcopypath');
  if(lb&&fi)lb.onclick=async()=>{const f=await pickFile(fi);if(!f)return;const r=window.dmgApplyJson(await f.text());if(/^Loaded/.test(r))renderChar();else box.querySelector('#dmgjsonmsg').textContent=r;};
- if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText('%appdata%\\Questlog\\aion-2');box.querySelector('#dmgjsonmsg').textContent='Copied. Paste it into the File name box of the file window.';}catch(e){box.querySelector('#dmgjsonmsg').textContent='Could not copy. Type %appdata%\\Questlog\\aion-2 yourself.';}};};
+ if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText('%appdata%\\Questlog\\aion-2');box.querySelector('#dmgjsonmsg').textContent='Copied. Paste it into the File name box of the file window.';}catch(e){box.querySelector('#dmgjsonmsg').textContent='Could not copy. Type %appdata%\\Questlog\\aion-2 yourself.';}};});
 if(typeof renderChar==='function'&&typeof state!=='undefined'&&state.char)try{renderChar();}catch(e){}
 })();
 
