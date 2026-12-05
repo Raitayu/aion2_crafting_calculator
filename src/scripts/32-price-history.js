@@ -20,14 +20,19 @@
   window.applySnapshot = function (items, wanted, sid) {
     const r = oAS.apply(this, arguments);
     try {
-      const c = state.caches[sid] || {}, now = Date.now(), tab = (db.s[sid] ||= {});
-      for (const n of Array.isArray(wanted) ? wanted : []) {
-        const e = c[n];
-        if (!e || !good(e.price) || /manual/i.test(String(e.label || ''))) continue;
-        const arr = (tab[n] ||= []), last = arr[arr.length - 1];
-        if (last && last[1] === +e.price) last[2] = now;
-        else { arr.push([now, +e.price, now]); if (arr.length > MAXP) arr.splice(0, arr.length - MAXP); }
-      }
+      const now = Date.now();
+      const rec = id => {
+        const c = state.caches[id] || {}, tab = (db.s[id] ||= {});
+        for (const n of Array.isArray(wanted) ? wanted : []) {
+          const e = c[n];
+          if (!e || !good(e.price) || /manual/i.test(String(e.label || ''))) continue;
+          const arr = (tab[n] ||= []), last = arr[arr.length - 1];
+          if (last && last[1] === +e.price) last[2] = now;
+          else { arr.push([now, +e.price, now]); if (arr.length > MAXP) arr.splice(0, arr.length - MAXP); }
+        }
+      };
+      rec(sid);
+      if (items && items.__world && items.__world.sid) rec(items.__world.sid);
       persist();
     } catch (e) { console.error(e); }
     return r;
