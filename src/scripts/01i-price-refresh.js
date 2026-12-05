@@ -5,9 +5,6 @@ $('refresh').innerHTML=h;$('krefresh').innerHTML=h;if($('mrefresh'))$('mrefresh'
 function required(scope,f){return [...new Set([E,...(scope==='all'?Object.keys(pack.families):[f]).flatMap(s=>names(s))])];}
 /* ---- Price pipeline: the Questlog fetch (server and World Market, with retry) and ONE applySnapshot. ----
    Script 32 supplies window.__histRecord (price history); without it nothing is saved there. */
-const isW = s => /^W\d+$/.test(String(s));
-const qlId = sid => { const s = String(sid); if (isW(s)) return +s.slice(1); if (/^1[12]3\d\d$/.test(s)) return +s - 10000; return null; };
-const worldFor = sid => /^113\d\d$/.test(String(sid)) ? { key: 'W63', q: 63 } : /^123\d\d$/.test(String(sid)) ? { key: 'W73', q: 73 } : null;
 const QL_ITEMS_KEY='ql_items_v2',QL_ITEMS_TTL=24*3600e3;
 async function qlLoadItems(request) {
   let cached = null;
