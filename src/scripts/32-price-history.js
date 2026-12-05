@@ -59,6 +59,7 @@
     const movers = names.filter(n => tab[n].length >= 2).map(n => { const a = tab[n], p = a[a.length - 2][1], q = a[a.length - 1][1]; return { n, p, q, pct: (q - p) / p * 100 }; }).sort((a, b) => b.pct - a.pct);
     const row = m => '<tr><td>' + esc2(m.n) + '</td><td>' + num(m.p) + ' to ' + num(m.q) + '</td><td>' + (m.pct > 0 ? '+' : '') + m.pct.toFixed(1) + '%</td></tr>';
     let h = '<h3>Price history</h3><div class="muted">Server ' + esc2(sid) + ' · ' + names.length + ' items tracked · a point is saved each time a fetch finds a different price (up to ' + MAXP + ' per item)</div>';
+    h += '<div class="muted" style="margin:8px 0">Good-deal marker: show <b>\u24d8 Deal</b> next to a price that is at least <input id="phDeal" type="number" min="0" max="90" step="1" value="' + dealPct() + '" style="width:60px"> % below the earlier prices of the last 7 days (0 turns it off).</div>';
     h += '<h4>Item</h4><input id="phItem" list="phList" placeholder="Type an item name" value="' + esc2(pick) + '" style="width:60%" autocomplete="off"><datalist id="phList">' + names.map(n => '<option value="' + esc2(n) + '">').join('') + '</datalist>';
     if (pick) {
       const a = tab[pick], ps = a.map(x => x[1]), avg = ps.reduce((s, x) => s + x, 0) / ps.length;
@@ -80,5 +81,52 @@
     if (a === 'close') box.hidden = true;
     else if (a === 'clear') { if (confirm('Delete the saved price history for this server?')) { delete db.s[sidNow()]; persist(); pick = ''; render(); } }
   });
-  box.addEventListener('change', e => { if (e.target.id === 'phItem') { pick = e.target.value; render(); document.getElementById('phItem')?.focus(); } });
+  box.addEventListener('change', e => {
+    if (e.target.id === 'phItem') { pick = e.target.value; render(); document.getElementById('phItem')?.focus(); }
+    else if (e.target.id === 'phDeal') { db.deal.pct = Math.max(0, Math.min(90, +e.target.value || 0)); persist(); refreshViews(); render(); }
+  });
+
+  // ---- good-deal marker: the current price is well below the earlier prices of the last 7 days
+  const DEAL_DAYS = 7, DEAL_MIN_COVER_DAYS = 1, DEAL_STALE_H = 24, DAY = 864e5;
+  if (!db.deal || typeof db.deal !== 'object') db.deal = { pct: 20 };
+  const dealPct = () => { const p = +db.deal.pct; return Number.isFinite(p) && p > 0 ? Math.min(90, p) : 0; };
+  // arr: saved points [firstSeen, price, lastConfirmed]. The reference is the time-weighted average of the prices that came
+  // before the current one, limited to the last 7 days. It needs at least one day of such history and a fetch in the last 24 hours.
+  function dealCalc(arr, price, now, pct) {
+    if (!pct || !arr || arr.length < 2 || !(price > 0)) return null;
+    const cur = arr[arr.length - 1];
+    if (Math.round(cur[1]) !== Math.round(price)) return null;
+    const seen = cur[2] || cur[0];
+    if (now - seen > DEAL_STALE_H * 3600e3) return null;
+    const from = now - DEAL_DAYS * DAY;
+    let sum = 0, span = 0;
+    for (let i = 0; i < arr.length - 1; i++) {
+      const a = Math.max(arr[i][0], from), b = Math.min(arr[i + 1][0], now);
+      if (b > a) { sum += arr[i][1] * (b - a); span += b - a; }
+    }
+    if (span < DEAL_MIN_COVER_DAYS * DAY) return null;
+    const avg = sum / span, drop = (avg - price) / avg * 100;
+    return drop >= pct ? { avg, drop, days: span / DAY, seen } : null;
+  }
+  const agoTxt = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+  window.__dealInfo = function (name) {
+    try {
+      const pct = dealPct(); if (!pct) return null;
+      const sid = String(sidNow()), e = (typeof cache === 'function' ? cache() : {})[name];
+      if (!e || !(+e.price > 0) || /manual/i.test(String(e.label || ''))) return null;
+      const wk = /^113\d\d$/.test(sid) ? 'W63' : /^123\d\d$/.test(sid) ? 'W73' : null, world = e.src === 'Global Market' && wk;
+      const now = Date.now(), d = dealCalc((db.s[world ? wk : sid] || {})[name], +e.price, now, pct);
+      if (!d) return null;
+      return { pct: Math.round(d.drop), avg: d.avg, tip: 'Good deal right now: ' + num(+e.price) + (world ? ' on the World Market' : '') + ' is ' + Math.round(d.drop) + '% below ' + num(d.avg) + ', the average of the earlier prices in the last ' + DEAL_DAYS + ' days (' + d.days.toFixed(1) + ' days of saved prices). From your last fetch, ' + agoTxt(now - d.seen) + '.' };
+    } catch (err) { return null; }
+  };
+  function refreshViews() {
+    try { if (typeof window.render === 'function') window.render(); } catch (err) { console.error(err); }
+    try { const pm = document.getElementById('pMat'); if (typeof window.renderMat === 'function' && pm && !pm.hidden) window.renderMat(); } catch (err) { console.error(err); }
+  }
+  const dcss = document.createElement('style');
+  dcss.textContent = '.deal{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#1f3d2b;color:#8fd694;border:1px solid #4aa86a;font-size:11.5px;font-weight:700;cursor:help;white-space:nowrap}';
+  document.head.appendChild(dcss);
+  window.__dealCalc = dealCalc;
+  setTimeout(refreshViews, 50);
 })();
