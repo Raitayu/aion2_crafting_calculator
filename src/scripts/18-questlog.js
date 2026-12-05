@@ -8,8 +8,7 @@
     console.error('Questlog patch NOT applied: base calculator not found'); window.__questlogV4 = 'missing'; return;
   }
   window.__questlogV4 = 1;
-  const WM = { W63: 'EU Elyos', W73: 'EU Asmodian' }, TAX = 20, ITEMS_KEY = 'ql_items_v2', ITEMS_TTL = 24 * 3600e3;
-  const isW = s => /^W\d+$/.test(String(s));
+  const WM = { W63: 'EU Elyos', W73: 'EU Asmodian' }, TAX = 20;
   const own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
   const grp = document.createElement('optgroup');
@@ -18,66 +17,6 @@
   sel.insertBefore(grp, sel.firstChild);
   sel.value = String(server);
 
-  const qlId = sid => { const s = String(sid); if (isW(s)) return +s.slice(1); if (/^1[12]3\d\d$/.test(s)) return +s - 10000; return null; };
-  const worldFor = sid => /^113\d\d$/.test(String(sid)) ? { key: 'W63', q: 63 } : /^123\d\d$/.test(String(sid)) ? { key: 'W73', q: 73 } : null;
-
-  // ---------- fetching ----------
-  async function loadItems(request) {
-    let cached = null;
-    try { cached = JSON.parse(localStorage.getItem(ITEMS_KEY)); } catch { }
-    if (cached && Array.isArray(cached.items) && Date.now() - cached.at < ITEMS_TTL) return cached.items;
-    try {
-      const o = await request(new URL('/api/questlog/items', location.href)), rows = o && o.result && o.result.data;
-      if (!Array.isArray(rows) || !rows.length) throw Error('Invalid Questlog item list');
-      const items = rows.filter(r => r && r.id != null && r.name).map(r => [r.id, r.name, r.mainCategory || '', r.subCategory || '']);
-      try { localStorage.setItem(ITEMS_KEY, JSON.stringify({ at: Date.now(), items })); } catch { }
-      return items;
-    } catch (e) { if (cached && Array.isArray(cached.items)) return cached.items; throw e; }
-  }
-  async function getListings(request, q) {
-    const u = new URL('/api/questlog', location.href); u.search = new URLSearchParams({ serverId: String(q) });
-    const o = await request(u), rows = o && o.result && o.result.data;
-    if (!Array.isArray(rows)) throw Error('Invalid Questlog response');
-    return rows;
-  }
-  function buildRows(names, rows) {
-    const listed = new Map(rows.map(r => [+r.itemId, r])), byName = new Map(), out = [], now = new Date().toISOString();
-    for (const [id, name] of names) { if (!byName.has(name)) byName.set(name, []); byName.get(name).push(+id); }
-    for (const [name, ids] of byName) {
-      const have = catalog.get(name), wantKey = have && have.item_key != null ? +have.item_key : null;
-      const id = wantKey != null && ids.includes(wantKey) ? wantKey : (ids.find(i => listed.has(i)) ?? ids[0]);
-      if (!have) catalog.set(name, { name, item_key: id });
-      const r = listed.get(id);
-      out.push(r ? { item_key: id, name, price: r.minPrice, listed: r.listings > 0 && valid(r.minPrice), captured_at: r.updatedAt, listings: r.listings }
-                 : { item_key: id, name, price: null, listed: false, captured_at: now, listings: 0 });
-    }
-    return out;
-  }
-  const origFS = window.fetchSnapshot;
-  window.fetchSnapshot = async function (sid, request, progress) {
-    const q = qlId(sid);
-    if (q == null) return origFS.apply(this, arguments);
-    progress(0);
-    const names = await loadItems(request);
-    const out = buildRows(names, await getListings(request, q));
-    out.__ql = true;
-    const w = worldFor(sid);
-    if (w) {
-      try { out.__world = { sid: w.key, items: buildRows(names, await getListings(request, w.q)) }; }
-      catch (e) { out.__worldErr = e.message; }
-    }
-    return out;
-  };
-  const origAS = window.applySnapshot;
-  window.applySnapshot = function (items, wanted, sid) {
-    if (items && items.__ql) wanted = items.map(i => i.name);
-    const r = origAS.call(this, items, wanted, sid);
-    if (items && items.__world) {
-      try { origAS.call(this, items.__world.items, items.__world.items.map(i => i.name), items.__world.sid); window.__qlWorldErr = null; }
-      catch (e) { window.__qlWorldErr = e.message; }
-    } else if (items && items.__worldErr) window.__qlWorldErr = items.__worldErr;
-    return r;
-  };
 
   // ---------- cheapest of server and Global Market for every buying calculation ----------
   if (state.ui.useWorld === undefined) state.ui.useWorld = true;
@@ -214,7 +153,7 @@
   const cmpUi = Object.assign({ cat: 'All', q: '', min: 1, both: true, sort: 'buyW' }, store.get('aion_qlcmp_ui', {}));
   const saveCmp = () => store.set('aion_qlcmp_ui', cmpUi);
   const pct = n => (n >= 0 ? '+' : '−') + fmt(Math.round(Math.abs(n) * 10) / 10) + '%';
-  function meta() { try { const c = JSON.parse(localStorage.getItem(ITEMS_KEY)); const m = new Map(); for (const [, n, a, b] of (c && c.items) || []) if (!m.has(n)) m.set(n, { main: a, sub: b }); return m; } catch { return new Map(); } }
+  function meta() { try { const c = JSON.parse(localStorage.getItem(QL_ITEMS_KEY)); const m = new Map(); for (const [, n, a, b] of (c && c.items) || []) if (!m.has(n)) m.set(n, { main: a, sub: b }); return m; } catch { return new Map(); } }
   function renderCmp() {
     const reg = lastReg, wkey = /^113/.test(reg) ? 'W63' : 'W73', cs = state.caches[reg] || {}, cw = state.caches[wkey] || {}, ui = state.ui;
     const sf = +(ui.feeBackup ? ui.feeBackup.fee : ui.fee) || 0, sr = +(ui.feeBackup ? ui.feeBackup.reg : ui.reg) || 0, keepS = 1 - (sf + sr) / 100, keepW = 1 - (TAX + sr) / 100;

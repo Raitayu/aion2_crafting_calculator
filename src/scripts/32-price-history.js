@@ -16,9 +16,8 @@
   if (!db || typeof db !== 'object' || !db.s) db = { s: {} };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { console.error('Price history could not save: ' + e.message); } };
 
-  const oAS = window.applySnapshot;
-  window.applySnapshot = function (items, wanted, sid) {
-    const r = oAS.apply(this, arguments);
+  // Called by applySnapshot (script 01i) after every price update. Saves a point for your server and for the World Market.
+  window.__histRecord = function (items, wanted, sid) {
     try {
       const now = Date.now();
       const rec = id => {
@@ -35,7 +34,6 @@
       if (items && items.__world && items.__world.sid) rec(items.__world.sid);
       persist();
     } catch (e) { console.error(e); }
-    return r;
   };
 
   const css = document.createElement('style');

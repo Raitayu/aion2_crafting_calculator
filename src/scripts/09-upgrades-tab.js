@@ -365,14 +365,6 @@
 
   ensureDom();
   registerTab({ key: 'U', panel: 'pUpg', button: 'tabU', onShow: render });
-  const origApply = window.applySnapshot;
-  window.applySnapshot = function (items, wanted, sid) {
-    try {
-      const extra = items.filter(i => i && /^Amplify Stone/i.test(i.name || '') && !/Bound|Fragment/i.test(i.name)).map(i => i.name);
-      wanted = Array.from(new Set([].concat(wanted || [], extra)));
-    } catch (e) {}
-    return origApply.call(this, items, wanted, sid);
-  };
   window.__upg = { compute, computeRerolls, expAttempts, stepInfo, statsAt, detectIlvl, render };
 })();
 

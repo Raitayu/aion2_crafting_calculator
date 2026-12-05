@@ -3,8 +3,72 @@ else if(r.pending)h='⏳ Refreshing…'+(r.lastSuccess?`<br><span class="muted">
 else{const c=r.counts||{};h=r.ok?`<span class="ok">✔ Last refresh succeeded</span> · ${esc(dt(r.lastAttempt))}<br><span class="muted">Updated ${c.updated??0}, unlisted ${c.unlisted??0}, not found ${c.missing??0}. Newest price capture in this snapshot: ${esc(r.apiCaptured?dt(r.apiCaptured):'unknown')}.${c.missing?' Not found: '+esc((c.names||[]).join(', ')):''}</span>`:`<span class="bad">✖ Latest refresh failed</span> · ${esc(dt(r.lastAttempt))}<br><span class="muted">${esc(r.message||'Unknown error')}. Existing prices were kept. Last successful refresh: ${r.lastSuccess?esc(dt(r.lastSuccess)):'never'}.</span>`;}
 $('refresh').innerHTML=h;$('krefresh').innerHTML=h;if($('mrefresh'))$('mrefresh').innerHTML=h;}
 function required(scope,f){return [...new Set([E,...(scope==='all'?Object.keys(pack.families):[f]).flatMap(s=>names(s))])];}
-async function fetchSnapshot(sid,request,progress){let offset=0,total=1,all=[];const seen=new Set();while(offset<total){progress(offset);const u=(()=>{throw Error('Only the EU servers and World Markets are supported (prices come from Questlog)');})();u.search=new URLSearchParams({sort:'name',order:'asc',window:'24h',limit:'1000',offset:String(offset),server:sid});const o=await request(u);if(!Array.isArray(o.items)||!Number.isFinite(+o.total))throw Error('Invalid API response');total=+o.total;if(!o.items.length&&offset<total)throw Error('Incomplete pagination');const sig=o.items.map(i=>i.item_key).join(',');if(seen.has(sig))throw Error('Repeated page');seen.add(sig);all.push(...o.items);offset+=o.items.length;}return all;}
-function applySnapshot(items,wanted,sid){const byKey=new Map(items.map(i=>[+i.item_key,i])),byName=new Map(items.map(i=>[i.name,i])),target=state.caches[sid]||(state.caches[sid]={});let updated=0,unlisted=0,newest='';const missing=[];for(const name of wanted){const key=catalog.get(name)?.item_key,i=byKey.get(+key)||byName.get(name);if(!i){target[name]={price:null,label:'Not found in snapshot'};missing.push(name);}else{{const old=target[name];target[name]=normalize(i);if(old&&!/manual/i.test(String(old.label||''))){const np=target[name].price,op=old.price;if(valid(np)&&valid(op)&&+np!==+op){target[name].prev=+op;}else if(valid(old.prev))target[name].prev=+old.prev;}target[name].price==null?unlisted++:updated++;}if(i.captured_at&&String(i.captured_at)>newest)newest=String(i.captured_at);}}for(const i of items)catalog.set(i.name,{name:i.name,item_key:i.item_key});try{(state.fodder??={})[sid]=fodderStats(items);}catch(e){}return{updated,unlisted,missing,newest};}
+/* ---- Price pipeline: the Questlog fetch (server and World Market, with retry) and ONE applySnapshot. ----
+   Script 32 supplies window.__histRecord (price history); without it nothing is saved there. */
+const isW = s => /^W\d+$/.test(String(s));
+const qlId = sid => { const s = String(sid); if (isW(s)) return +s.slice(1); if (/^1[12]3\d\d$/.test(s)) return +s - 10000; return null; };
+const worldFor = sid => /^113\d\d$/.test(String(sid)) ? { key: 'W63', q: 63 } : /^123\d\d$/.test(String(sid)) ? { key: 'W73', q: 73 } : null;
+const QL_ITEMS_KEY='ql_items_v2',QL_ITEMS_TTL=24*3600e3;
+async function qlLoadItems(request) {
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(QL_ITEMS_KEY)); } catch { }
+  if (cached && Array.isArray(cached.items) && Date.now() - cached.at < QL_ITEMS_TTL) return cached.items;
+  try {
+    const o = await request(new URL('/api/questlog/items', location.href)), rows = o && o.result && o.result.data;
+    if (!Array.isArray(rows) || !rows.length) throw Error('Invalid Questlog item list');
+    const items = rows.filter(r => r && r.id != null && r.name).map(r => [r.id, r.name, r.mainCategory || '', r.subCategory || '']);
+    try { localStorage.setItem(QL_ITEMS_KEY, JSON.stringify({ at: Date.now(), items })); } catch { }
+    return items;
+  } catch (e) { if (cached && Array.isArray(cached.items)) return cached.items; throw e; }
+}
+async function qlGetListings(request, q) {
+  const u = new URL('/api/questlog', location.href); u.search = new URLSearchParams({ serverId: String(q) });
+  const o = await request(u), rows = o && o.result && o.result.data;
+  if (!Array.isArray(rows)) throw Error('Invalid Questlog response');
+  return rows;
+}
+function qlBuildRows(names, rows) {
+  const listed = new Map(rows.map(r => [+r.itemId, r])), byName = new Map(), out = [], now = new Date().toISOString();
+  for (const [id, name] of names) { if (!byName.has(name)) byName.set(name, []); byName.get(name).push(+id); }
+  for (const [name, ids] of byName) {
+    const have = catalog.get(name), wantKey = have && have.item_key != null ? +have.item_key : null;
+    const id = wantKey != null && ids.includes(wantKey) ? wantKey : (ids.find(i => listed.has(i)) ?? ids[0]);
+    if (!have) catalog.set(name, { name, item_key: id });
+    const r = listed.get(id);
+    out.push(r ? { item_key: id, name, price: r.minPrice, listed: r.listings > 0 && valid(r.minPrice), captured_at: r.updatedAt, listings: r.listings }
+               : { item_key: id, name, price: null, listed: false, captured_at: now, listings: 0 });
+  }
+  return out;
+}
+const QL_TRIES=4,QL_WAIT=800,qlSleep=ms=>new Promise(r=>setTimeout(r,ms)),qlRetryable=e=>{const m=String(e&&e.message||e),n=e&&e.name;return n==='TimeoutError'||n==='AbortError'||n==='TypeError'||/^HTTP (5\d\d|429|408)/.test(m)||/failed to fetch|network|timeout|timed out|load failed/i.test(m);};
+function qlRetry(request){return async function(){let last;for(let a=0;a<QL_TRIES;a++){try{return await request.apply(this,arguments);}catch(e){last=e;if(!qlRetryable(e)||a===QL_TRIES-1)break;console.warn('Price request failed ('+(e&&e.message||e)+'), retry '+(a+1)+' of '+(QL_TRIES-1));await qlSleep(QL_WAIT*Math.pow(2,a));}}throw last;};}
+async function fetchSnapshot(sid,request,progress){
+  const q=qlId(sid);
+  if(q==null)throw Error('Only the EU servers and World Markets are supported (prices come from Questlog)');
+  const req=qlRetry(request);
+  progress(0);
+  const names=await qlLoadItems(req);
+  const out=qlBuildRows(names,await qlGetListings(req,q));
+  out.__ql=true;
+  const w=worldFor(sid);
+  if(w){try{out.__world={sid:w.key,items:qlBuildRows(names,await qlGetListings(req,w.q))};}catch(e){out.__worldErr=e.message;}}
+  return out;
+}
+function applySnapshot(items,wanted,sid){
+  const asked=Array.isArray(wanted)?wanted:[],okp=p=>p!=null&&Number.isFinite(+p)&&+p>0;
+  const before=state.caches[sid]||{},old={};
+  for(const n of asked){const e=before[n];if(e)old[n]={price:e.price,seen:e.seen,lastPrice:e.lastPrice,lastSeen:e.lastSeen,manual:/manual/i.test(String(e.label||''))};}
+  /* A Questlog snapshot covers every item, so every item is stored. Amplify Stone prices are always stored too. */
+  let names=items&&items.__ql?items.map(i=>i.name):wanted;
+  try{const extra=items.filter(i=>i&&/^Amplify Stone/i.test(i.name||'')&&!/Bound|Fragment/i.test(i.name)).map(i=>i.name);names=Array.from(new Set([].concat(names||[],extra)));}catch(e){}
+  const r=applyPrices(items,names,sid),now=new Date().toISOString(),after=state.caches[sid]||{};
+  const prevOk=state.refresh&&state.refresh[sid]&&state.refresh[sid].lastSuccess||null;
+  for(const n of asked){const e=after[n],o=old[n];if(!e)continue;if(okp(e.price)){e.seen=now;delete e.lastPrice;delete e.lastSeen;}else if(o){if(okp(o.price)&&!o.manual){e.lastPrice=+o.price;e.lastSeen=o.seen||prevOk;}else if(okp(o.lastPrice)){e.lastPrice=+o.lastPrice;e.lastSeen=o.lastSeen;}}}
+  if(items&&items.__world){try{applyPrices(items.__world.items,items.__world.items.map(i=>i.name),items.__world.sid);window.__qlWorldErr=null;}catch(e){window.__qlWorldErr=e.message;}}else if(items&&items.__worldErr)window.__qlWorldErr=items.__worldErr;
+  try{if(window.__histRecord)window.__histRecord(items,asked,sid);}catch(e){console.error(e);}
+  return r;
+}
+function applyPrices(items,wanted,sid){const byKey=new Map(items.map(i=>[+i.item_key,i])),byName=new Map(items.map(i=>[i.name,i])),target=state.caches[sid]||(state.caches[sid]={});let updated=0,unlisted=0,newest='';const missing=[];for(const name of wanted){const key=catalog.get(name)?.item_key,i=byKey.get(+key)||byName.get(name);if(!i){target[name]={price:null,label:'Not found in snapshot'};missing.push(name);}else{{const old=target[name];target[name]=normalize(i);if(old&&!/manual/i.test(String(old.label||''))){const np=target[name].price,op=old.price;if(valid(np)&&valid(op)&&+np!==+op){target[name].prev=+op;}else if(valid(old.prev))target[name].prev=+old.prev;}target[name].price==null?unlisted++:updated++;}if(i.captured_at&&String(i.captured_at)>newest)newest=String(i.captured_at);}}for(const i of items)catalog.set(i.name,{name:i.name,item_key:i.item_key});try{(state.fodder??={})[sid]=fodderStats(items);}catch(e){}return{updated,unlisted,missing,newest};}
 $('quit').onclick=async()=>{if(!confirm('Stop the calculator program? Your saved data is kept.'))return;try{await fetch('/api/quit',{method:'POST'});document.body.innerHTML='<p style="padding:30px">The calculator has stopped. You can close this tab.</p>';}catch(e){$('status').textContent='Could not stop: '+e.message;}};
 async function refreshPrices(wanted,say){const sid=server,prev=state.refresh[sid]||{},btns=[$('fetch'),$('kfetch'),$('mfetch')];btns.forEach(b=>b.disabled=true);$('server').disabled=true;state.refresh[sid]={...prev,pending:true};renderRefresh();try{const items=await fetchSnapshot(sid,async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok){let message='HTTP '+r.status;try{message+=': '+(await r.json()).error;}catch{}throw Error(message);}return r.json();},offset=>say('Downloading: '+offset+' records…'));const r=applySnapshot(items,wanted,sid),now=new Date().toISOString();state.refresh[sid]={ok:true,lastAttempt:now,lastSuccess:now,apiCaptured:r.newest,counts:{updated:r.updated,unlisted:r.unlisted,missing:r.missing.length,names:r.missing}};save();render();if(!$('pOwned').hidden)renderOwned();if(!$('pMat').hidden)renderMat();if(!$('pCook').hidden)renderCook();say(`Updated ${r.updated}; unlisted ${r.unlisted}; missing ${r.missing.length}.`);}catch(e){state.refresh[sid]={...prev,pending:false,ok:false,lastAttempt:new Date().toISOString(),message:e.message};save();renderRefresh();say('Refresh failed; existing prices retained. '+e.message);}finally{btns.forEach(b=>b.disabled=false);$('server').disabled=false;}}
 $('fetch').onclick=()=>refreshPrices(required($('scope').value,$('family').value),m=>$('status').textContent=m);
