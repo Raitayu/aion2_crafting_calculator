@@ -58,6 +58,15 @@
     }
   }
 
+  // ---- cleanup checks (refresh status notes, owned items in the material list, replaced renderers)
+  function rr(fn) {
+    if (typeof window.renderRefresh !== 'function' || !document.getElementById('refresh')) SKIP('refresh status not found');
+    const sid = server, had = Object.prototype.hasOwnProperty.call(state.refresh, sid), old = state.refresh[sid], oc = state.caches[sid];
+    const H = 36e5, iso = h => new Date(Date.now() - h * H).toISOString();
+    try { state.caches[sid] = {}; return fn({ sid, iso, set: v => { state.refresh[sid] = v; window.renderRefresh(); return document.getElementById('refresh'); } }); }
+    finally { if (had) state.refresh[sid] = old; else delete state.refresh[sid]; state.caches[sid] = oc; window.renderRefresh(); }
+  }
+
   const tests = [
     ['Each stat line changes exactly its own field by the value (no double counting)', () => {
       need('dmgApplyBase'); const s = base(), bad = [];
@@ -264,7 +273,40 @@
       } finally {
         if (inv === undefined) delete state.inv[x.A]; else state.inv[x.A] = inv; if (!had) catalog.delete(x.A); window.renderOwned();
       }
-    })]
+    })],
+    ['Refresh status: says how old the prices are once they are over 24 hours old', () => rr(x => {
+      const fresh = x.set({ ok: true, lastAttempt: x.iso(2), lastSuccess: x.iso(2), counts: {} }).textContent;
+      if (/Prices are/.test(fresh)) return 'A fresh refresh was reported as old';
+      const a = x.set({ ok: true, lastAttempt: x.iso(30), lastSuccess: x.iso(30), counts: {} }).innerHTML;
+      if (!/class="warn">Prices are 30 hours old/.test(a)) return '30 hours old: ' + a.slice(-200);
+      const b = x.set({ ok: true, lastAttempt: x.iso(80), lastSuccess: x.iso(80), counts: {} }).innerHTML;
+      return /class="bad">Prices are 3 days old/.test(b) ? true : '80 hours old: ' + b.slice(-200);
+    })],
+    ['Refresh status: lists items that lost their listing with their last known price', () => rr(x => {
+      state.caches[x.sid]['Zz Refresh Item'] = { price: null, lastPrice: 1234, lastSeen: x.iso(2), label: 'Unlisted / unavailable' };
+      const t = x.set({ ok: true, lastAttempt: x.iso(1), lastSuccess: x.iso(1), counts: {} }).textContent;
+      return /1 item has no current listing/.test(t) && /Zz Refresh Item 1,234 \(2 hours ago\)/.test(t) ? true : 'Got: ' + t.slice(-250);
+    })],
+    ['Refresh status: shows nothing extra while a refresh is running', () => rr(x => {
+      state.caches[x.sid]['Zz Refresh Item'] = { price: null, lastPrice: 1234, lastSeen: x.iso(2) };
+      const t = x.set({ pending: true, lastSuccess: x.iso(40) }).textContent;
+      return /Refreshing/.test(t) && !/Prices are|no current listing/.test(t) ? true : 'Got: ' + t.slice(-250);
+    })],
+    ['Owned items that are not in any recipe still appear in the material list', () => {
+      need('allMaterials'); state.inv['Zz Inv Item'] = 1;
+      try { const m = window.allMaterials(); return m.get('Zz Inv Item') === 'Other' ? true : 'Got ' + m.get('Zz Inv Item'); }
+      finally { delete state.inv['Zz Inv Item']; }
+    }],
+    ['Splendent Prices: the recipe-based table is the one that is shown', () => {
+      if (!window.__recipes || !document.getElementById('ctable')) SKIP('recipes not loaded');
+      window.renderCrafts(); const t = document.getElementById('ctable').textContent;
+      return /Craft cost \(expected\)/.test(t) && /If materials bought at market/.test(t) ? true : 'A different table is shown: ' + t.slice(0, 120);
+    }],
+    ['Cooking: the game-data table is the one that is shown', () => {
+      if (window.__gamedataV1 !== 1 || !document.getElementById('ktable')) SKIP('game data not loaded');
+      window.renderCook(); const t = document.getElementById('ktable').textContent;
+      return /Dishes per attempt/.test(t) ? true : 'A different table is shown: ' + t.slice(0, 120);
+    }]
   ];
 
   function run() {
