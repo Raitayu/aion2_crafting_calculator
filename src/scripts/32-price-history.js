@@ -133,5 +133,7 @@
   dcss.textContent = '.deal{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#1f3d2b;color:#8fd694;border:1px solid #4aa86a;font-size:11.5px;font-weight:700;cursor:help;white-space:nowrap}';
   document.head.appendChild(dcss);
   window.__dealCalc = dealCalc;
+  window.__histGet = (id, name) => ((db.s[id] || {})[name] || []).map(p => p.slice());
+  window.__histDrop = id => { delete db.s[id]; persist(); };
   setTimeout(refreshViews, 50);
 })();
