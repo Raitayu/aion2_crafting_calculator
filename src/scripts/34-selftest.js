@@ -363,6 +363,24 @@
       need('renderChar'); const box = document.getElementById('cresult'); if (!box || !state.char) SKIP('load a character first (Character tab)');
       window.renderChar(); const h = box.innerHTML;
       return /cc-hero/.test(h) && /id="dmgbox"/.test(h) && /cc-last/.test(h) ? true : 'Missing: ' + ['cc-hero', 'id="dmgbox"', 'cc-last'].filter(s => h.indexOf(s) < 0).join(', ');
+    }],
+    ['Damage model: the numbers are the same as in the saved baseline (run twice to save it first)', () => {
+      need('dmgModelBase', 'dmgApplyBase', 'dmgSkillFactor', 'dmgModel', 'dmgApply', 'dmgSkillSteps');
+      if (typeof DMG_SKILL_LIST === 'undefined' || typeof DMG_STEPS === 'undefined') SKIP('damage data not found');
+      const cls = (state.char && state.char.profile && state.char.profile.className) || 'none', KEY = 'aion2_dmg_baseline';
+      const R = x => Number.isFinite(x) ? +x.toPrecision(9) : String(x);
+      const mk = o => { const s = { ...DMG_DEFAULT }; for (const k of ['ai', 'ab', 'chi', 'tol', 'critTol', 'gcG']) if (s[k] == null) s[k] = 0; for (const sk of DMG_SKILL_LIST) s[sk.k + '_l0'] = s[sk.k + '_lv']; return Object.assign(s, o); };
+      const sheets = [mk({}), mk({ side: 'back' }), mk({ chi: 20, acci: 15, bAtk: 40, bCritRaw: 120, bAccRaw: 100 }), mk({ gcG: 0.3, gcR0: 1.2, crit: 1500 }), mk({ accReq: 2000, parry: 20, parryDmg: 60 }), mk({ atk: 3000, wdb: 40, critAtk: 300, cs: 80, csEff: 60 })];
+      const s6 = mk({}); for (const sk of DMG_SKILL_LIST.filter(x => x.cls === cls).slice(0, 2)) { s6[sk.k + '_lv'] += 3; s6[sk.k + '_sh'] = 40; } sheets.push(s6);
+      const names = ['Attack', 'Attack Bonus', 'Attack increase', 'Might', 'Weapon Damage Boost', 'Damage Boost', 'Critical Damage Boost', 'Critical Hit', 'Critical Attack', 'Front Attack', 'Back Attack', 'Double Chance', 'Perfect Chance', 'Multi-hit Chance', 'PvE Damage Boost', 'Front Attack Damage Boost', 'Back Attack Damage Boost', 'Combat Speed', 'Accuracy', 'Precision'].concat(window.dmgSkillSteps().map(x => x[0]));
+      const out = [];
+      for (const s of sheets) { out.push(R(window.dmgModelBase(s)), R(window.dmgSkillFactor(s)), R(window.dmgModel(s))); for (const n of names) out.push(R(window.dmgModel(window.dmgApply(s, n, 10)))); }
+      let all = {}; try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { all = {}; }
+      if (!all[cls]) { all[cls] = out; localStorage.setItem(KEY, JSON.stringify(all)); throw { warn: 'Baseline saved for class ' + cls + ' (' + out.length + ' numbers). Run Self-test again after the next change to compare. To accept an intended change: run localStorage.removeItem("aion2_dmg_baseline") in the console, then Self-test twice.' }; }
+      const was = all[cls], bad = [];
+      if (was.length !== out.length) return 'The baseline has ' + was.length + ' numbers, now ' + out.length + ' (class ' + cls + '). Clear the baseline if the change is intended.';
+      for (let i = 0; i < out.length && bad.length < 4; i++) if (!Object.is(was[i], out[i])) bad.push('#' + i + ' was ' + was[i] + ', now ' + out[i]);
+      return bad.length ? 'Damage numbers changed (class ' + cls + '): ' + bad.join('; ') : true;
     }]
   ];
 
