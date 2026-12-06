@@ -131,6 +131,15 @@
       const w = A.fxFor('Mirror', 'Magic', 'Unique', 5), w3 = A.fxFor('Mirror', 'Magic', 'Common', 3), d = A.fxFor('Bell', 'Magic', 'Unique', 4);
       return w.length === 1 && w[0][0] === 'Double Chance' && near(w[0][1], 2.5) && near(w3[0][1], 1.1) && d.length === 1 && d[0][0] === 'Attack increase' && near(d[0][1], 2.4) ? true : 'Got ' + JSON.stringify([w, w3, d]);
     })],
+    ['Arcana compare: Freedom and Death add to your Accuracy increase and Critical Hit increase', () => arc(A => {
+      const s = window.dmgSheet(), snap = JSON.stringify(s), a = A.applyFx(s, 'Accuracy increase', 3), c = A.applyFx(s, 'Critical Hit increase', 5), d = A.applyFx(s, 'Double Chance', 2), e = window.dmgApply(s, 'Double Chance', 2);
+      const f = A.fxFor('Compass', 'Vigor', 'Unique', 5), g = A.fxFor('Compass', 'Magic', 'Unique', 5);
+      return near(a.acci, (+s.acci || 0) + 3) && near(c.chi, (+s.chi || 0) + 5) && JSON.stringify(s) === snap && JSON.stringify(d) === JSON.stringify(e) && f.length === 1 && f[0][0] === 'Accuracy increase' && near(f[0][1], 2.5) && g.length === 1 && g[0][0] === 'Critical Hit increase' && near(g[0][1], 2.5) ? true : 'acci ' + a.acci + ', chi ' + c.chi + ', Freedom ' + JSON.stringify(f) + ', Death ' + JSON.stringify(g);
+    })],
+    ['Arcana compare: every card stat converts 10 points to 1% (Justice gives Perfect Chance)', () => arc(A => {
+      const j = A.fxFor('Bell', 'Vigor', 'Unique', 4), all = A.TYPES.every(t => ['Vigor', 'Magic'].every(s => A.CARD_STATS[t][s].fx.every(f => near(f[1], 0.1))));
+      return j.length === 1 && j[0][0] === 'Perfect Chance' && near(j[0][1], 2.4) && all ? true : 'Got ' + JSON.stringify(j) + ', every rate 0.1: ' + all;
+    })],
     ['Arcana compare: the set and grade are guessed from the item id', () => arc(A => {
       const a = A.detect(810530002), b = A.detect(810130001);
       return a.grade === 'Unique' && a.set === 'Magic' && b.set === 'Vigor' && A.detect(5).set === '' ? true : 'Got ' + JSON.stringify([a, b]);

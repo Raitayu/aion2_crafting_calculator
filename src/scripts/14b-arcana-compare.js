@@ -10,15 +10,15 @@
   // Bell rolls the odd ones (71, 73, 75, 77, 79) and Mirror the even ones (72 to 80). Checked on aion2.gg for Gladiator; assumed for the other classes.
   const VIGOR = [[2, 60], [4, 150]];               // Primal Vigor: +60 PvE Attack with 2 cards, +150 with 4 (needs HP 70% or more)
 
-  // What a card gives. The stat points are the grade's base plus 1 per card level. Each effect is [name, % per point, counted in damage].
-  // A per-point value of null means the conversion is not known yet, so it is typed by hand when it matters for damage.
+  // What a card gives. The stat points are the grade's base plus 1 per card level, and every 10 points is 1% of each effect.
+  // Each effect is [name, % per point, counted in damage]. Accuracy increase and Critical Hit increase are added to the sheet's own multipliers of the same name, which multiply the flat Accuracy and Critical Hit.
   const GRADES = { Common: 8, Rare: 12, Epic: 16, Unique: 20 }, GRADE_LIST = ['Common', 'Rare', 'Epic', 'Unique'];
   const CARD_STATS = {
-    Chalice: { Vigor: { stat: 'Time', god: 'Siel', fx: [['Combat Speed', null, true], ['Double Resist', null, false]] }, Magic: { stat: 'Space', god: 'Israphel', fx: [['Move Speed', null, false], ['Block', null, false]] } },
-    Parchment: { Vigor: { stat: 'Life', god: 'Yustiel', fx: [['HP', null, false], ['Regeneration Activation Chance', null, false]] }, Magic: { stat: 'Destiny', god: 'Marchutan', fx: [['MP', null, false], ['Endurance Chance', null, false]] } },
-    Compass: { Vigor: { stat: 'Freedom', god: 'Vaizel', fx: [['Accuracy', null, true], ['Evasion', null, false]] }, Magic: { stat: 'Death', god: 'Triniel', fx: [['Critical Hit', null, true], ['Regeneration Penetration', null, false]] } },
-    Bell: { Vigor: { stat: 'Justice', god: 'Nezekan', fx: [['Defense', null, false], ['Perfect Chance', null, true]] }, Magic: { stat: 'Destruction', god: 'Zikel', fx: [['Attack increase', 0.1, true], ['Perfect Resist', null, false]] } },
-    Mirror: { Vigor: { stat: 'Illusion', god: 'Kaisinel', fx: [['Cooldown Reduction', null, false], ['Endurance Penetration', null, false]] }, Magic: { stat: 'Wisdom', god: 'Lumiel', fx: [['Double Chance', 0.1, true], ['MP Cost Reduction', 0.1, false]] } }
+    Chalice: { Vigor: { stat: 'Time', god: 'Siel', fx: [['Combat Speed', 0.1, true], ['Double Resist', 0.1, false]] }, Magic: { stat: 'Space', god: 'Israphel', fx: [['Move Speed', 0.1, false], ['Block', 0.1, false]] } },
+    Parchment: { Vigor: { stat: 'Life', god: 'Yustiel', fx: [['HP', 0.1, false], ['Regeneration Activation Chance', 0.1, false]] }, Magic: { stat: 'Destiny', god: 'Marchutan', fx: [['MP', 0.1, false], ['Endurance Chance', 0.1, false]] } },
+    Compass: { Vigor: { stat: 'Freedom', god: 'Vaizel', fx: [['Accuracy increase', 0.1, true], ['Evasion', 0.1, false]] }, Magic: { stat: 'Death', god: 'Triniel', fx: [['Critical Hit increase', 0.1, true], ['Regeneration Penetration', 0.1, false]] } },
+    Bell: { Vigor: { stat: 'Justice', god: 'Nezekan', fx: [['Defense', 0.1, false], ['Perfect Chance', 0.1, true]] }, Magic: { stat: 'Destruction', god: 'Zikel', fx: [['Attack increase', 0.1, true], ['Perfect Resist', 0.1, false]] } },
+    Mirror: { Vigor: { stat: 'Illusion', god: 'Kaisinel', fx: [['Cooldown Reduction', 0.1, false], ['Endurance Penetration', 0.1, false]] }, Magic: { stat: 'Wisdom', god: 'Lumiel', fx: [['Double Chance', 0.1, true], ['MP Cost Reduction', 0.1, false]] } }
   };
   // item ids look like 81 + type (01 to 05) + grade (0 Common to 3 Unique) + set (0001 Vigor, 0002 Magic). This is a guess from the ids, so the panel lets you correct it.
   function detect(item) {
@@ -76,16 +76,19 @@
   const setBonus = (count, cum) => { let b = 0; for (const [n, v] of VIGOR) if (count >= n) b = cum ? b + v : v; return b; };
   const vigorCount = (sets, type, newSet) => { let n = 0; for (const t of TYPES) if ((t === type && newSet ? newSet : sets[t]) === 'Vigor') n++; return n; };
 
+  // a card effect is added to the sheet: the two increase stats go straight into the sheet's multipliers, the rest through the damage model
+  const INCREASE = { 'Accuracy increase': 'acci', 'Critical Hit increase': 'chi' };
+  function applyFx(s, name, v) { const f = INCREASE[name]; return f ? Object.assign({}, s, { [f]: (+s[f] || 0) + v }) : dmgApply(s, name, v); }
   // gain(lines) = damage with that card instead of your current one, as a fraction of today's damage
   function makeEval(s0, curLines, nm, extra) {
     extra = extra || {};
     let base = s0;
     for (const [id, lv] of curLines) base = dmgApply(base, nm[id] || ('Skill ' + id), -lv);
-    for (const [n, v] of extra.curFx || []) base = dmgApply(base, n, -v);
+    for (const [n, v] of extra.curFx || []) base = applyFx(base, n, -v);
     const d0 = dmgModel(s0), dBase = dmgModel(base);
     const gain = lines => {
       let t = base; for (const [id, lv] of lines) t = dmgApply(t, nm[id] || ('Skill ' + id), lv);
-      for (const [n, v] of extra.newFx || []) t = dmgApply(t, n, v);
+      for (const [n, v] of extra.newFx || []) t = applyFx(t, n, v);
       if (extra.pveDelta) t = Object.assign({}, t, { pveAtk: (t.pveAtk || 0) + extra.pveDelta });
       return dmgModel(t) / d0 - 1;
     };
@@ -218,5 +221,5 @@
     try { box.innerHTML = html(); } catch (e) { console.error(e); box.innerHTML = '<p class="bad">The Arcana comparison failed: ' + E(e && e.message || e) + '</p>'; }
   }
   window.arcCmpRender = render;
-  window.__arcCmp = { states, combos, pool, cards, names, setBonus, vigorCount, makeEval, compare, summarize, run, html, fxFor, detect, statLine, CARD_STATS, GRADES, TYPES, SLOT_TYPE, VIGOR, PASSIVES };
+  window.__arcCmp = { states, combos, pool, cards, names, setBonus, vigorCount, makeEval, compare, summarize, run, html, fxFor, applyFx, detect, statLine, CARD_STATS, GRADES, TYPES, SLOT_TYPE, VIGOR, PASSIVES };
 })();
