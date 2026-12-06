@@ -33,9 +33,10 @@
   }
   function msg(t, cls) { const m = document.getElementById('cjsonmsg'); if (m) { m.className = cls || 'muted'; m.textContent = t; } }
   function buildChar(key, c) {
-    const equipment = [], items = {};
+    const equipment = [], items = {}, arcana = [];
     for (const g of c.gear || []) {
       const name = SLOT[g.slot];
+      if (g.slot >= 41 && g.slot <= 45) arcana.push({ slot: g.slot, item: g.item, enchant: g.enchant || 0, lines: (g.skills || []).map(k => ({ skill: k.skill, level: k.level || 1 })) });
       if (!name) continue;
       const info = ITEMS.get(String(g.item)) || [3, 'Item ' + g.item];
       equipment.push({ slotPos: g.slot, slotPosName: name, name: info[1], grade: GRADE[info[0]] || 'Common', enchantLevel: g.enchant || 0, exceedLevel: 0, id: g.item, itemLevel: g.itemLevel });
@@ -54,7 +55,7 @@
       at: c.updatedAt || Date.now(),
       profile: { characterName: c.name, className: cap(c.class), characterLevel: c.level, raceName: RACE[c.race] || cap(c.race), serverName: srv ? srv.name : 'Server ' + c.server, combatPower: c.combatPower == null ? null : c.combatPower, titleName: c.legion ? 'Legion: ' + c.legion : '' },
       attrs: c.gearScore != null ? [{ type: 'ItemLevel', name: 'Item Level', value: c.gearScore, statSecondList: [] }] : [],
-      equipment, items
+      equipment, items, arcana
     };
   }
   function use(j, key) {

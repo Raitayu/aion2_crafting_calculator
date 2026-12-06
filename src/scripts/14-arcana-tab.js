@@ -118,7 +118,7 @@
     if (document.getElementById('pArc')) return;
     const host = document.getElementById('pUpg') || document.getElementById('pChar') || document.body;
     const div = document.createElement('div'); div.id = 'pArc'; div.hidden = true;
-    div.innerHTML = '<section><h2>Arcana odds</h2><p class="muted">Pick a card type, list the skills you are hunting and the level each one needs, and see how likely one new card is to have them.</p><div id="acout"></div></section>';
+    div.innerHTML = '<section id="acoddssec"><details open><summary><h2 style="display:inline;margin:0">Arcana odds</h2></summary><p class="muted">Pick a card type, list the skills you are hunting and the level each one needs, and see how likely one new card is to have them.</p><div id="acout"></div></details></section>';
     host.insertAdjacentElement('afterend', div);
     div.addEventListener('change', onChange);
     div.addEventListener('click', onClick);
@@ -175,6 +175,7 @@
       '<table class="ac"><thead><tr><th>Hunted skills on the card</th><th>Chance of exactly this</th><th>Enough?</th><th>Levels succeed</th></tr></thead><tbody>' +
       r.rows.map(x => '<tr' + (x.ok ? '' : ' class="off"') + '><td>' + x.j + ' of ' + r.n + '</td><td>' + pc(x.pj) + '</td><td>' + (x.ok ? 'yes' : 'no') + '</td><td>' + (x.ok ? pc(x.pl) : '-') + '</td></tr>').join('') + '</tbody></table></details>';
     document.getElementById('acout').innerHTML = h;
+    if (typeof window.arcCmpRender === 'function') window.arcCmpRender();
   }
   dom();
   registerTab({ key: 'A', panel: 'pArc', button: 'tabA', onShow: render });

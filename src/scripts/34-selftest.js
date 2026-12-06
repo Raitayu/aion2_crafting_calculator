@@ -98,7 +98,95 @@
     }
   }
 
-  const tests = [
+  // ---- Arcana compare checks: they use a made-up Gladiator with a Bell and a Mirror, and put your character and settings back
+  function arc(fn, o) {
+    if (!window.__arcCmp) SKIP('Arcana compare not loaded'); need('dmgSheet', 'dmgModel', 'dmgApply');
+    const A = window.__arcCmp, keep = { char: state.char, ui: state.ui.arcCmp, had: Object.prototype.hasOwnProperty.call(state.ui, 'arcCmp') };
+    const L = a => a.map(([skill, level]) => ({ skill, level }));
+    state.char = { profile: { className: 'Gladiator' }, arcana: [
+      { slot: 44, item: 810430002, enchant: 4, lines: L([[11710000, 1], [11750000, 1], [11770000, 1], [11730000, 1], [11710000, 1], [11770000, 2], [11730000, 1]]) },
+      { slot: 45, item: 810530002, enchant: 5, lines: L([[11720000, 1], [11780000, 1], [11800000, 1], [11760000, 1], [11720000, 2], [11800000, 3]]) }] };
+    state.ui.arcCmp = Object.assign({ type: 'Mirror', newSet: 'Magic', sets: {}, grades: {}, newGrade: '', ups: '', statCur: '', statNew: '', cum: true, known: [] }, o || {});
+    try { return fn(A); } finally { state.char = keep.char; if (keep.had) state.ui.arcCmp = keep.ui; else delete state.ui.arcCmp; }
+  }  const tests = [
+    // ---- Arcana compare checks
+    ['Arcana compare: level-ups are spread over 4 lines and none goes above +4', () => arc(A => {
+      const st = A.states(4, 5, 3), sum = st.reduce((a, x) => a + x[1], 0);
+      return near(sum, 1) && st.every(([g]) => g.reduce((a, b) => a + b, 0) === 5 && Math.max(...g) <= 3) ? true : 'probabilities add up to ' + sum;
+    })],
+    ['Arcana compare: Bell and Mirror split the 10 passives 5 and 5', () => arc(A => {
+      const b = A.pool('Bell', 'Gladiator'), m = A.pool('Mirror', 'Gladiator');
+      return b.length === 5 && m.length === 5 && b.every(i => !m.includes(i)) && A.pool('Bell', 'Cleric').length === 5 ? true : 'Bell ' + b.length + ', Mirror ' + m.length;
+    })],
+    ['Arcana compare: a card is read from characters.json (a line level is the sum of its entries)', () => arc(A => {
+      const c = A.cards().Mirror, want = JSON.stringify([[11720000, 3], [11780000, 1], [11800000, 4], [11760000, 1]]);
+      return c && JSON.stringify(c.lines) === want && c.ups === 5 ? true : 'Got ' + JSON.stringify(c && c.lines) + ', level-ups ' + (c && c.ups);
+    })],
+    ['Arcana compare: card stats table (Vigor and Magic stat of every card, grade bases 8, 12, 16, 20)', () => arc(A => {
+      const V = ['Time', 'Life', 'Freedom', 'Justice', 'Illusion'], M = ['Space', 'Destiny', 'Death', 'Destruction', 'Wisdom'];
+      const okNames = A.TYPES.every((t, i) => A.CARD_STATS[t].Vigor.stat === V[i] && A.CARD_STATS[t].Magic.stat === M[i]);
+      return okNames && JSON.stringify(A.GRADES) === '{"Common":8,"Rare":12,"Epic":16,"Unique":20}' ? true : 'The table does not match';
+    })],
+    ['Arcana compare: Wisdom and Destruction are the grade base plus 1 per level, 0.1% per point', () => arc(A => {
+      const w = A.fxFor('Mirror', 'Magic', 'Unique', 5), w3 = A.fxFor('Mirror', 'Magic', 'Common', 3), d = A.fxFor('Bell', 'Magic', 'Unique', 4);
+      return w.length === 1 && w[0][0] === 'Double Chance' && near(w[0][1], 2.5) && near(w3[0][1], 1.1) && d.length === 1 && d[0][0] === 'Attack increase' && near(d[0][1], 2.4) ? true : 'Got ' + JSON.stringify([w, w3, d]);
+    })],
+    ['Arcana compare: the set and grade are guessed from the item id', () => arc(A => {
+      const a = A.detect(810530002), b = A.detect(810130001);
+      return a.grade === 'Unique' && a.set === 'Magic' && b.set === 'Vigor' && A.detect(5).set === '' ? true : 'Got ' + JSON.stringify([a, b]);
+    })],
+    ['Arcana compare: your own card scores zero against itself', () => arc(A => {
+      const r = A.run(); return Math.abs(r.ev.gain(r.card.lines)) < 1e-9 ? true : 'Got ' + r.ev.gain(r.card.lines);
+    })],
+    ['Arcana compare: the result matches a count of every possible card', () => arc(A => {
+      const r = A.run(), s0 = window.dmgSheet(), d0 = window.dmgModel(s0), nm = A.names('Gladiator'); let b = s0;
+      for (const [id, lv] of r.card.lines) b = window.dmgApply(b, nm[id], -lv);
+      let sum = 0, mn = Infinity, mx = -Infinity;
+      const rec = (sub, g, k, p) => {
+        if (k === r.K) { let t = b; sub.forEach((id, i) => { t = window.dmgApply(t, nm[id], 1 + g[i]); }); const v = window.dmgModel(t) / d0 - 1; sum += v * p / 5; mn = Math.min(mn, v); mx = Math.max(mx, v); return; }
+        const open = g.map((x, i) => x < 3 ? i : -1).filter(i => i >= 0);
+        for (const i of open) { const h = g.slice(); h[i]++; rec(sub, h, k + 1, p / open.length); }
+      };
+      for (let i = 0; i < 5; i++) rec(r.P.filter((_, j) => j !== i), [0, 0, 0, 0], 0, 1);
+      return near(sum, r.res.avg, 1e-9) && near(mn, r.res.worst.g, 1e-9) && near(mx, r.res.best.g, 1e-9) ? true : 'average ' + r.res.avg + ' vs ' + sum + ', worst ' + r.res.worst.g + ' vs ' + mn + ', best ' + r.res.best.g + ' vs ' + mx;
+    })],
+    ['Arcana compare: with the 4 lines of the new card given, only the level-ups are random', () => arc(A => {
+      const cur = A.cards().Mirror, mine = cur.lines.map(x => x[0]);
+      state.ui.arcCmp.known = mine; const r = A.run(), s0 = window.dmgSheet(), d0 = window.dmgModel(s0), nm = A.names('Gladiator'); let b = s0;
+      for (const [id, lv] of cur.lines) b = window.dmgApply(b, nm[id], -lv);
+      let sum = 0;
+      const rec = (g, k, p) => {
+        if (k === r.K) { let t = b; mine.forEach((id, i) => { t = window.dmgApply(t, nm[id], 1 + g[i]); }); sum += (window.dmgModel(t) / d0 - 1) * p; return; }
+        const open = g.map((x, i) => x < 3 ? i : -1).filter(i => i >= 0);
+        for (const i of open) { const h = g.slice(); h[i]++; rec(h, k + 1, p / open.length); }
+      };
+      rec([0, 0, 0, 0], 0, 1);
+      const n = A.states(4, r.K, 3).length;
+      return r.fixed && r.res.n === n && near(r.res.avg, sum, 1e-9) && r.res.pUp > 0 && r.res.pUp < 1 && r.res.pUp + r.res.pDown + r.res.pSame > 0.999999 ? true : 'cases ' + r.res.n + ' (want ' + n + '), average ' + r.res.avg + ' vs ' + sum + ', chance of a gain ' + r.res.pUp;
+    })],
+    ['Arcana compare: fewer than 4 ticked lines, or lines from another card, count as any lines', () => arc(A => {
+      const m = A.pool('Mirror', 'Gladiator'), b = A.pool('Bell', 'Gladiator');
+      state.ui.arcCmp.known = m.slice(0, 3); const r1 = A.run();
+      state.ui.arcCmp.known = b.slice(0, 4); const r2 = A.run();
+      return !r1.fixed && !r2.fixed && r1.res.n === r2.res.n ? true : 'fixed ' + !!r1.fixed + ', ' + !!r2.fixed;
+    })],
+    ['Arcana compare: worst case, median, average and best case are in order', () => arc(A => {
+      const s = A.run().res; return s.worst.g <= s.median + 1e-12 && s.median <= s.best.g + 1e-12 && s.worst.g <= s.avg + 1e-12 && s.avg <= s.best.g + 1e-12 && s.pUp >= 0 && s.pUp <= 1 ? true : JSON.stringify([s.worst.g, s.median, s.avg, s.best.g, s.pUp]);
+    })],
+    ['Arcana compare: a new card of a lower grade gives less stat, the set bonus follows the 5 sets', () => arc(A => {
+      state.ui.arcCmp.newGrade = 'Rare'; const a = A.run();
+      state.ui.arcCmp = Object.assign(state.ui.arcCmp, { newGrade: '', newSet: 'Vigor', sets: { Chalice: 'Vigor', Parchment: 'Vigor', Compass: 'Vigor', Bell: 'Magic', Mirror: 'Magic' } }); const b = A.run();
+      return near(a.newFx[0][1], 1.7) && A.setBonus(2, true) === 60 && A.setBonus(4, true) === 210 && A.setBonus(4, false) === 150 && b.vc0 === 3 && b.vc1 === 4 && b.pveDelta === 150 ? true : 'new stat ' + JSON.stringify(a.newFx) + ', Vigor cards ' + b.vc0 + ' to ' + b.vc1 + ', PvE Attack ' + b.pveDelta;
+    })],
+    ['Arcana compare: the panel shows the worst, average and best case and the line pickers', () => arc(A => {
+      const h = A.html(); return /worst case/.test(h) && /best case/.test(h) && /data-acmpline/.test(h) && /Expected damage change/.test(h) ? true : 'Got: ' + h.slice(0, 160);
+    })],
+    ['Arcana tab: the comparison is above the odds and both sections collapse', () => {
+      const host = document.getElementById('pArc'); if (!host || typeof window.arcCmpRender !== 'function') SKIP('Arcana tab not loaded');
+      window.arcCmpRender();
+      const secs = [...host.children].filter(e => e.tagName === 'SECTION'), ids = secs.map(s => s.id), d = secs.map(s => !!s.querySelector('details'));
+      return ids[0] === 'acmpsec' && ids[1] === 'acoddssec' && d.every(Boolean) ? true : 'Order ' + ids.join(', ') + ', collapsible ' + d.join(', ');
+    }],
     ['Each stat line changes exactly its own field by the value (no double counting)', () => {
       need('dmgApplyBase'); const s = base(), bad = [];
       for (const [name, f] of Object.entries(FIELD)) {
