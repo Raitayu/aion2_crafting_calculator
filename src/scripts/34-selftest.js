@@ -196,6 +196,55 @@
       const secs = [...host.children].filter(e => e.tagName === 'SECTION'), ids = secs.map(s => s.id), d = secs.map(s => !!s.querySelector('details'));
       return ids[0] === 'acmpsec' && ids[1] === 'acoddssec' && d.every(Boolean) ? true : 'Order ' + ids.join(', ') + ', collapsible ' + d.join(', ');
     }],
+    // ---- Genus tab checks
+    ['Genus: an Analysis costs what the game says (0 to 8 locked lines)', () => {
+      if (!window.__genus) SKIP('Genus tab not loaded');
+      const G = window.__genus, want = [[36, 9000], [40, 10000], [44, 11000], [60, 15000], [96, 24000], [172, 43000], [248, 62000], [324, 81000], [400, 100000]], bad = [];
+      want.forEach(([c, k], n) => { const x = G.cost(n); if (x.c !== c || x.k !== k) bad.push(n + ' locked gave ' + x.c + ' C / ' + x.k); });
+      return bad.length ? bad.join('; ') : true;
+    }],
+    ['Genus: the grade odds add up to 100% and every line pool to 10,000', () => {
+      if (!window.__genus) SKIP('Genus tab not loaded');
+      const G = window.__genus, bad = []; if (!near(G.ODDS.reduce((a, b) => a + b, 0), 1, 1e-9)) bad.push('grade odds');
+      for (const b of G.BOARDS) for (let s = 1; s <= 9; s++) for (let g = 1; g <= 5; g++) { const sum = G.poolOf(b, s, g).reduce((a, l) => a + l[3], 0); if (Math.abs(sum - 10000) > 20) bad.push(b + ' slot ' + s + ' grade ' + g + ' = ' + sum); }
+      return bad.length ? bad.slice(0, 5).join('; ') : true;
+    }],
+    ['Genus: more of a line never lowers damage, and taking a line off and putting it back changes nothing', () => {
+      if (!window.__genus) SKIP('Genus tab not loaded'); need('dmgSheet', 'dmgModel');
+      const G = window.__genus, s = window.dmgSheet(), d0 = window.dmgModel(s), bad = [];
+      for (const [stat, d] of Object.entries(G.DEF)) {
+        if (!G.modeled(d)) continue;
+        const a = window.dmgModel(G.applyLine(s, d, 10)), b = window.dmgModel(G.applyLine(s, d, 20)), back = window.dmgModel(G.applyLine(G.applyLine(s, d, -15), d, 15));
+        if (!(b >= a - 1e-9 && a >= d0 - 1e-9)) bad.push(d.label + ' lowers damage'); if (!near(back, d0, 1e-9)) bad.push(d.label + ' is not undone');
+      }
+      return bad.length ? bad.join('; ') : true;
+    }],
+    ['Genus: the lines of your boards are recognised (needs a loaded character with Genus data)', () => {
+      if (!window.__genus) SKIP('Genus tab not loaded'); if (!state.char || !state.char.genus || !state.char.genus.length) SKIP('load your characters.json again (Character tab) so the Genus boards are stored');
+      const G = window.__genus, bs = G.boardsOf(), bad = [];
+      for (const b of Object.keys(bs)) for (const L of bs[b].lines) if (!L.stat) bad.push(G.BNAME[b] + ' slot ' + L.slot + ' (option ' + L.option + ', ' + L.value + ')');
+      if (bad.length) throw { warn: 'Not recognised: ' + bad.join(', ') };
+      return Object.keys(bs).length ? true : 'No boards found';
+    }],
+    ['Genus: Accuracy and PvE Accuracy lines go into the sheet\'s Accuracy fields, Penetration is ignored', () => {
+      if (!window.__genus) SKIP('Genus tab not loaded'); need('dmgSheet');
+      const G = window.__genus, s = window.dmgSheet(), a = G.applyLine(s, G.DEF.Accuracy, 30), p = G.applyLine(s, G.DEF.PvEAccuracy, 40), d = G.applyLine(s, G.DEF.DefensePierce, 100);
+      return near(a.acc, (+s.acc || 0) + 30) && near(p.accPve, (+s.accPve || 0) + 40) && d === s && !G.modeled(G.DEF.DefensePierce) ? true : 'acc ' + a.acc + ', accPve ' + p.accPve + ', Penetration changed the sheet: ' + (d !== s);
+    }],
+    ['Genus: the expected Analyses are 1 / the chance, and the cost is Analyses times the price', () => {
+      if (!window.__genus) SKIP('Genus tab not loaded'); if (!state.char || !state.char.genus || !state.char.genus.length) SKIP('load your characters.json again (Character tab)'); need('dmgSheet', 'dmgModel');
+      const r = window.__genus.run(); if (!r) SKIP('no complete board found');
+      if (!(r.p > 0)) return true;
+      return near(r.tries * r.p, 1, 1e-9) && r.q50 < r.tries * 1.0001 + 1 && r.q90 > r.q50 && r.cs.c === 4 * r.unl.length + [0, 8, 16, 36, 76, 156, 236, 316, 396][9 - r.unl.length] ? true : 'Analyses ' + r.tries + ', chance ' + r.p + ', price ' + JSON.stringify(r.cs);
+    }],
+    ['Genus: the tab shows the price of an Analysis and the expected cost', () => {
+      if (!window.__genus) SKIP('Genus tab not loaded'); if (!state.char || !state.char.genus || !state.char.genus.length) SKIP('load your characters.json again (Character tab)'); need('dmgSheet', 'dmgModel');
+      const h = window.__genus.html(); return /One Analysis costs/.test(h) && /data-gtarget/.test(h) && /data-gopen/.test(h) ? true : 'Got: ' + h.slice(0, 160);
+    }],
+    ['Genus tab: the Genus button sits in the Upgrades menu', () => {
+      if (!document.getElementById('tabG')) SKIP('Genus tab not loaded');
+      const b = document.getElementById('tabG'); return b.closest('.tabgrp') || b.classList.contains('tg-hide') || document.querySelector('.tabgrp[data-grp="upg"] [data-for="tabG"]') ? true : 'The Genus button is not in the Upgrades menu (26-tab-groups.js)';
+    }],
     ['Each stat line changes exactly its own field by the value (no double counting)', () => {
       need('dmgApplyBase'); const s = base(), bad = [];
       for (const [name, f] of Object.entries(FIELD)) {

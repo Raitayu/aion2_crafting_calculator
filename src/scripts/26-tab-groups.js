@@ -7,7 +7,7 @@
   window.tabGroupsV1 = 1;
   const GROUPS = [
     { key: 'craft', label: 'Crafting & Market', ids: ['tabP', 'tabC', 'tabM', 'tabO', 'tabK', 'tabD', 'tabQ'] },
-    { key: 'upg', label: 'Upgrades', ids: ['tabU', 'tabS', 'tabL', 'tabA'] }
+    { key: 'upg', label: 'Upgrades', ids: ['tabU', 'tabS', 'tabL', 'tabA', 'tabG'] }
   ];
   const TOP = ['tabH'];
   const KNOWN = new Set([].concat(TOP, ...GROUPS.map(g => g.ids)));
