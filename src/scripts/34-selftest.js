@@ -245,6 +245,17 @@
       if (!document.getElementById('tabG')) SKIP('Genus tab not loaded');
       const b = document.getElementById('tabG'); return b.closest('.tabgrp') || b.classList.contains('tg-hide') || document.querySelector('.tabgrp[data-grp="upg"] [data-for="tabG"]') ? true : 'The Genus button is not in the Upgrades menu (26-tab-groups.js)';
     }],
+    // ---- bound items in the Planner
+    ['Planner: a "(Bound)" item counts as owned, together with the plain item', () => {
+      if (typeof compute !== 'function' || typeof pack === 'undefined' || typeof effInv !== 'function') SKIP('planner not found');
+      const keep = state.inv, f = Object.keys(pack.families)[0], R = recipes(f);
+      try {
+        const k = R[0].inputs.map(x => x[0]).find(n => n !== E && !info(n)), last = R.length - 1; if (!k) SKIP('no plain material found');
+        const used = inv => { state.inv = inv; return compute(f, -1, last, 100, 'none').ownUsed[k] || 0; };
+        const a = used({}), b = used({ [k + ' (Bound)']: 5 }), c = used({ [k]: 2, [k + ' (Bound)']: 3 });
+        return a === 0 && b === 5 && c === 5 ? true : 'none ' + a + ', bound 5 gave ' + b + ', 2 plain + 3 bound gave ' + c;
+      } finally { state.inv = keep; }
+    }],
     ['Each stat line changes exactly its own field by the value (no double counting)', () => {
       need('dmgApplyBase'); const s = base(), bad = [];
       for (const [name, f] of Object.entries(FIELD)) {
