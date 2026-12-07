@@ -43,6 +43,7 @@
 #pChar .cc-stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
 #pChar .cc-stat{background:#0f1722;border:1px solid #26344a;border-radius:10px;padding:6px 12px}
 #pChar .cc-stat b{display:block;font-size:20px;color:#e5eaf2}#pChar .cc-stat span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#aab6c9}
+#pChar .cc-stat.ok{border-color:#3f6b45}#pChar .cc-stat.ok b{color:#8fd694}#pChar .cc-stat.bad{border-color:#7a3b3b}#pChar .cc-stat.bad b{color:#ff9a9a}
 #pChar .cc-when{font-size:12px;color:#7f8ca3;margin-top:6px}
 #pChar .cc-empty{border:1px dashed #344155;border-radius:14px;padding:22px;text-align:center;color:#aab6c9;margin:14px 0}
 #pChar .dmg-box{background:#101925;border:1px solid #344155;border-radius:14px;padding:6px 16px 12px;margin:14px 0}
@@ -123,6 +124,26 @@
     fmsg('This file has ' + keys.length + ' characters. Choose one to load it.' + (curKey ? ' (Your current character is in the list.)' : ''));
   }
 
+  // ---------- Accuracy and Critical Hit against the target (same numbers as the damage panel)
+  function resStats() {
+    try {
+      if (typeof dmgSheet !== 'function' || typeof dmgBuffed !== 'function' || typeof dmgAccTotal !== 'function') return [];
+      const u = (state.ui && state.ui.dmg) || {};
+      if (typeof DMG_CORE !== 'undefined' && DMG_CORE.filter(k => u[k] !== undefined && u[k] !== '' && u[k] !== null).length < 4) return [];
+      const s = dmgSheet(), b = dmgBuffed(s), back = s.side === 'back';
+      return [
+        { k: 'acc', label: 'Accuracy', val: dmgAccTotal(s), need: +s.accReq || 0 },
+        { k: 'crit', label: 'Critical Hit', val: b.crit + (back ? b.backCrit : b.frontCrit), need: +s.critResist || 0 }
+      ];
+    } catch (e) { return []; }
+  }
+  const resBadges = () => resStats().map(r => '<div class="cc-stat ' + (r.val >= r.need ? 'ok' : 'bad') + '" data-res="' + r.k + '" title="Target ' + Number(r.need).toLocaleString('en-US') + '"><b>' + Math.round(r.val).toLocaleString('en-US') + '</b><span>' + r.label + '</span></div>').join('');
+  function refreshBadges() {
+    const row = pc.querySelector('.cc-stats'); if (!row) return;
+    row.querySelectorAll('[data-res]').forEach(n => n.remove());
+    row.insertAdjacentHTML('beforeend', resBadges());
+  }
+  window.__ccResist = resStats;
   // ---------- hero card, collapsed last-resort box, empty state
   function decorate() {
     build();
@@ -146,7 +167,7 @@
         (p.serverName ? '<span class="cc-chip">' + E(p.serverName) + '</span>' : '') +
         (p.titleName ? '<span class="cc-chip">' + E(p.titleName) + '</span>' : '') + '</div>' +
         '<div class="cc-stats">' + (p.combatPower != null ? '<div class="cc-stat"><b>' + Number(p.combatPower).toLocaleString('en-US') + '</b><span>Combat power</span></div>' : '') +
-        (ilv && Number.isFinite(+ilv.value) ? '<div class="cc-stat"><b>' + Number(ilv.value).toLocaleString('en-US') + '</b><span>Item level</span></div>' : '') + '</div>' +
+        (ilv && Number.isFinite(+ilv.value) ? '<div class="cc-stat"><b>' + Number(ilv.value).toLocaleString('en-US') + '</b><span>Item level</span></div>' : '') + resBadges() + '</div>' +
         (when ? '<div class="cc-when">Loaded ' + E(when) + '</div>' : '');
       card.innerHTML = ''; if (pic) card.appendChild(pic); card.appendChild(meta);
     }
@@ -158,6 +179,7 @@
     }
   }
   charRenderStep(function () { try { decorate(); } catch (e) { console.error(e); } });
+  document.addEventListener('change', e => { if (pc.contains(e.target)) setTimeout(() => { try { refreshBadges(); } catch (x) { console.error(x); } }, 0); }, true);
   // the speed patch re-renders without going through window.renderChar, so decorate whenever the result box changes
   const res = $id('cresult');
   if (res) { let q = 0; new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; try { decorate(); } catch (e) { console.error(e); } }); }).observe(res, { childList: true }); }

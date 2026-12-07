@@ -256,6 +256,18 @@
         return a === 0 && b === 5 && c === 5 ? true : 'none ' + a + ', bound 5 gave ' + b + ', 2 plain + 3 bound gave ' + c;
       } finally { state.inv = keep; }
     }],
+    ['Character page: the Accuracy and Critical Hit badges match the damage sheet and turn green or red against the target', () => {
+      if (typeof window.__ccResist !== 'function' || typeof dmgSheet !== 'function' || !state.char) SKIP('no character loaded');
+      const r = window.__ccResist(); if (!r.length) SKIP('stats not entered');
+      const s = dmgSheet(), b = dmgBuffed(s), back = s.side === 'back', acc = dmgAccTotal(s), crit = b.crit + (back ? b.backCrit : b.frontCrit);
+      const el = k => document.querySelector('#pChar .cc-stat[data-res="' + k + '"]');
+      const a = el('acc'), c = el('crit'); if (!a || !c) return 'the badges are not in the character header';
+      const want = (v, n) => v >= n ? 'ok' : 'bad';
+      if (!a.classList.contains(want(acc, +s.accReq || 0))) return 'Accuracy badge has the wrong colour';
+      if (!c.classList.contains(want(crit, +s.critResist || 0))) return 'Critical Hit badge has the wrong colour';
+      const num = n => +n.querySelector('b').textContent.replace(/,/g, '');
+      return num(a) === Math.round(acc) && num(c) === Math.round(crit) ? true : 'badge numbers ' + num(a) + ' / ' + num(c) + ' differ from ' + Math.round(acc) + ' / ' + Math.round(crit);
+    }],
     ['Each stat line changes exactly its own field by the value (no double counting)', () => {
       need('dmgApplyBase'); const s = base(), bad = [];
       for (const [name, f] of Object.entries(FIELD)) {
