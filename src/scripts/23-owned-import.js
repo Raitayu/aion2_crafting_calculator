@@ -37,7 +37,7 @@ const OWNED_BOUND_PLAIN = {"503700067":"516150001","503700081":"512100001","5301
       info.from[sv] = useT ? 'tickets.json' : 'storage.json';
       const total = Object.assign({}, useT ? sharedT[sv] : sharedS[sv]);
       for (const [id, cnt] of Object.entries(personal[sv])) total[id] = (total[id] || 0) + cnt;
-      servers[sv] = Object.entries(total).filter(([id, cnt]) => +id >= MIN_ID && !String(id).startsWith('9') && cnt > 0).map(([id, cnt]) => ({ item: +id, count: cnt })).sort((a, b) => a.item - b.item);
+      servers[sv] = Object.entries(total).filter(([id, cnt]) => !String(id).startsWith('9') && cnt > 0).map(([id, cnt]) => ({ item: +id, count: cnt })).sort((a, b) => a.item - b.item);
     }
     return { json: { servers }, info };
   }
