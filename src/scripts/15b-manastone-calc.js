@@ -11,7 +11,7 @@
   }
   window.manastoneCalcV1 = 1;
 
-  const RANK = { Common: 0, Rare: 1, Legend: 2, Unique: 3, Heroic: 4 };
+  const RANK = { Common: 0, Rare: 1, Epic: 2, Legend: 2, Unique: 3, Heroic: 4 };
   const TIER = ["Common", "Rare", "Epic", "Unique", "Heroic"];
   const LABEL = {
     WeaponFixingDamage: "Attack", ArmorDefense: "Defense", Accuracy: "Accuracy",
