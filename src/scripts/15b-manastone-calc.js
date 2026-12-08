@@ -29,23 +29,22 @@
   const ENGRAVE_FEE = 2000;
   const STONE_GROUPS = {
     Soulstones: {
-      1000: "Lesser Soulstone",
-      3000: "Intermediate Soulstone",
-      4000: "Superior Soulstone",
-      5000: "Greater Soulstone"
+      soul_1000: "Lesser Soulstone",
+      soul_3000: "Intermediate Soulstone",
+      soul_4000: "Superior Soulstone"
     },
     Manastones: {
-      1000: "Lesser Manastone",
-      3000: "Intermediate Manastone",
-      4000: "Superior Manastone",
-      5000: "Greater Manastone"
+      mana_1000: "Lesser Manastone",
+      mana_3000: "Intermediate Manastone",
+      mana_4000: "Superior Manastone"
     },
     Abyssal: {
-      3100: "Lesser Abyssal Manastone",
-      3300: "Intermediate Abyssal Manastone",
-      3400: "Superior Abyssal Manastone"
+      abyss_3100: "Lesser Abyssal Manastone",
+      abyss_3300: "Intermediate Abyssal Manastone",
+      abyss_3400: "Superior Abyssal Manastone"
     }
   };
+  function gid(key) { return +String(key).split("_")[1]; }
   function pool(groupId) { return DATA.groups[groupId]; }
   function lineChance(g, stat, minTier) {
     const s = g.stats[stat]; if (!s) return 0;
@@ -81,9 +80,9 @@
     return p;
   }
   function run() {
-    const c = cfg(); const g = pool(c.group);
+    const c = cfg(); const g = pool(gid(c.group));
     if (!g || !c.targets.length) return null;
-    const p = chance(c.group, c.targets, c.slots);
+    const p = chance(gid(c.group), c.targets, c.slots);
     const tries = p > 0 ? 1 / p : Infinity;
     const q = f => p > 0 ? Math.ceil(Math.log(1 - f) / Math.log(1 - p)) : Infinity;
     return { p, tries, q50: q(0.5), q90: q(0.9) };
@@ -91,19 +90,20 @@
   function cfg() {
     const u = state.ui; u.manastone = u.manastone || {};
     const c = u.manastone;
-    if (!c.group || !DATA.groups[c.group]) c.group = Object.keys(DATA.groups)[0];
+    const allKeys = Object.values(STONE_GROUPS).flatMap(o => Object.keys(o));
+    if (!c.group || !allKeys.includes(c.group)) c.group = allKeys[0];
     c.slots = c.slots || 4;
     c.targets = Array.isArray(c.targets) ? c.targets : [];
     return c;
   }
-  function stoneLabel(gid) {
+  function stoneLabel(key) {
     for (const cat of Object.keys(STONE_GROUPS)) {
-      if (STONE_GROUPS[cat][gid]) return STONE_GROUPS[cat][gid];
+      if (STONE_GROUPS[cat][key]) return STONE_GROUPS[cat][key];
     }
-    return "Unused group: " + gid;
+    return "Unused group: " + key;
   }
-  function stonePrice(gid) {
-    const label = stoneLabel(gid);
+  function stonePrice(key) {
+    const label = stoneLabel(key);
     const cache = (state.caches && state.caches[server]) || {};
     const entry = cache[label];
     return entry && entry.price > 0 ? entry.price : null;
@@ -113,11 +113,11 @@
     const opts = Object.keys(STONE_GROUPS).map(cat =>
       `<optgroup label="${cat}">` +
       Object.keys(STONE_GROUPS[cat]).map(g =>
-        `<option value="${g}" ${+g === +c.group ? "selected" : ""}>${stoneLabel(g)}</option>`
+        `<option value="${g}" ${g === c.group ? "selected" : ""}>${stoneLabel(g)}</option>`
       ).join("") +
       `</optgroup>`
     ).join("");
-    const g = pool(c.group);
+    const g = pool(gid(c.group));
     const statOpts = Object.keys(g.stats).map(s => `<option value="${s}">${name(s)}</option>`).join("");
     const tierOpts = TIER.map(t => `<option value="${t}">${t} or better</option>`).join("");
     const rows = c.targets.map((t, i) => `
