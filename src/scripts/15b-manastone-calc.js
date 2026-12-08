@@ -26,7 +26,14 @@
   };
   const name = s => LABEL[s] || s.replace(/([a-z])([A-Z])/g, "$1 $2");
   const DATA = window.MANASTONE_PROB;
-
+  const STONE_NAMES = {
+  1000: "Lesser Manastone / Lesser Soulstone",
+  3000: "Intermediate Manastone / Intermediate Soulstone",
+  4000: "Superior Manastone / Superior Soulstone",
+  3100: "Lesser Abyssal Manastone",
+  3300: "Intermediate Abyssal Manastone",
+  3400: "Superior Abyssal Manastone"
+};
   function pool(groupId) { return DATA.groups[groupId]; }
   function lineChance(g, stat, minTier) {
     const s = g.stats[stat]; if (!s) return 0;
@@ -78,16 +85,12 @@
     return c;
   }
   function stoneLabel(gid) {
-    const g = DATA.groups[gid]; if (!g) return gid;
-    const m = g.name.match(/ms_(\d+)_(\w+)_(\w+)/);
-    if (!m) return g.name;
-    const kind = m[3] === "abyss" ? "Abyss" : "Normal";
-    const grade = m[2].charAt(0).toUpperCase() + m[2].slice(1);
-    return `${kind} ${grade} ${m[1]}`;
+  if (STONE_NAMES[gid]) return STONE_NAMES[gid];
+  return "Unused group: " + gid;
   }
   function html() {
     const c = cfg();
-    const gids = Object.keys(DATA.groups);
+    const gids = Object.keys(DATA.groups).filter(g => STONE_NAMES[g]);
     const opts = gids.map(g => `<option value="${g}" ${g === c.group ? "selected" : ""}>${stoneLabel(g)}</option>`).join("");
     const g = pool(c.group);
     const statOpts = Object.keys(g.stats).map(s => `<option value="${s}">${name(s)}</option>`).join("");
