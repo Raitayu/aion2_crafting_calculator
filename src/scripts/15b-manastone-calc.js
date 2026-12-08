@@ -26,14 +26,25 @@
   };
   const name = s => LABEL[s] || s.replace(/([a-z])([A-Z])/g, "$1 $2");
   const DATA = window.MANASTONE_PROB;
-  const STONE_NAMES = {
-  1000: "Lesser Manastone / Lesser Soulstone",
-  3000: "Intermediate Manastone / Intermediate Soulstone",
-  4000: "Superior Manastone / Superior Soulstone",
-  3100: "Lesser Abyssal Manastone",
-  3300: "Intermediate Abyssal Manastone",
-  3400: "Superior Abyssal Manastone"
-};
+  const STONE_GROUPS = {
+    Soulstones: {
+      1000: "Lesser Soulstone",
+      3000: "Intermediate Soulstone",
+      4000: "Superior Soulstone",
+      5000: "Greater Soulstone"
+    },
+    Manastones: {
+      1000: "Lesser Manastone",
+      3000: "Intermediate Manastone",
+      4000: "Superior Manastone",
+      5000: "Greater Manastone"
+    },
+    Abyssal: {
+      3100: "Lesser Abyssal Manastone",
+      3300: "Intermediate Abyssal Manastone",
+      3400: "Superior Abyssal Manastone"
+    }
+  };
   function pool(groupId) { return DATA.groups[groupId]; }
   function lineChance(g, stat, minTier) {
     const s = g.stats[stat]; if (!s) return 0;
@@ -85,13 +96,27 @@
     return c;
   }
   function stoneLabel(gid) {
-  if (STONE_NAMES[gid]) return STONE_NAMES[gid];
-  return "Unused group: " + gid;
+    for (const cat of Object.keys(STONE_GROUPS)) {
+      if (STONE_GROUPS[cat][gid]) return STONE_GROUPS[cat][gid];
+    }
+    return "Unused group: " + gid;
+  }
+  function stonePrice(gid) {
+    const label = stoneLabel(gid);
+    const cache = (state.caches && state.caches[server]) || {};
+    const entry = cache[label];
+    return entry && entry.price > 0 ? entry.price : null;
   }
   function html() {
     const c = cfg();
     const gids = Object.keys(DATA.groups).filter(g => STONE_NAMES[g]);
-    const opts = gids.map(g => `<option value="${g}" ${g === c.group ? "selected" : ""}>${stoneLabel(g)}</option>`).join("");
+    const opts = Object.keys(STONE_GROUPS).map(cat =>
+      `<optgroup label="${cat}">` +
+      Object.keys(STONE_GROUPS[cat]).map(g =>
+        `<option value="${g}" ${+g === +c.group ? "selected" : ""}>${stoneLabel(g)}</option>`
+      ).join("") +
+      `</optgroup>`
+    ).join("");
     const g = pool(c.group);
     const statOpts = Object.keys(g.stats).map(s => `<option value="${s}">${name(s)}</option>`).join("");
     const tierOpts = TIER.map(t => `<option value="${t}">${t} or better</option>`).join("");
@@ -103,14 +128,20 @@
         <button type="button" data-msdel="${i}">×</button>
       </div>`).join("");
     const r = run();
+    const price = stonePrice(c.group);
+    const unit = price != null ? price + ENGRAVE_FEE : null;
+    const cost = (r && r.p > 0 && unit) ? r.tries * unit : null;
     let out = "";
     if (r) {
       out = r.p > 0 ? `
         <div class="ms-hero"><div class="ms-k">Expected cost to hit target</div>
         <div class="ms-big">${Math.round(r.tries).toLocaleString()} stones</div>
         <div class="ms-sub">${(r.p * 100).toFixed(2)}% per engraving</div>
-        <div class="ms-chips"><div class="ms-chip">half the time within<b>${r.q50}</b></div>
-        <div class="ms-chip">9 times in 10 within<b>${r.q90}</b></div></div></div>`
+        <div class="ms-sub">${cost != null
+          ? `≈ ${Math.round(cost).toLocaleString()} Kina (${price.toLocaleString()} stone + ${ENGRAVE_FEE.toLocaleString()} fee)`
+          : "No price yet — press Fetch prices on another tab first"}</div>
+        <div class="ms-chips"><div class="ms-chip">half the time within<b>${r.q50}</b>${unit ? ` · ${Math.round(r.q50 * unit).toLocaleString()} Kina` : ""}</div>
+        <div class="ms-chip">9 times in 10 within<b>${r.q90}</b>${unit ? ` · ${Math.round(r.q90 * unit).toLocaleString()} Kina` : ""}</div></div></div>`
         : '<p class="bad">No combination of the current pool can hit that target.</p>';
     }
     return `
@@ -121,6 +152,8 @@
         <label>Slots</label><input type="number" id="msslots" min="1" max="6" value="${c.slots}"></div>
         <div id="mstargets">${rows}</div>
         <button type="button" id="msadd">+ Add target line</button>
+        <button type="button" id="msfetch">Fetch prices</button>
+        <span id="msstatus" class="muted"></span>
       </div>${out}`;
   }
   function render() {
@@ -159,6 +192,17 @@ function dom() {
       const c = cfg(); const t = e.target;
       if (t.id === "msadd") c.targets.push({ stat: "MPMax", minTier: "Common", count: 1 });
       else if (t.dataset.msdel !== undefined) c.targets.splice(+t.dataset.msdel, 1);
+      else if (t.id === "msfetch") {
+        if (typeof refreshPrices === "function") {
+          refreshPrices([stoneLabel(c.group)], m => {
+            const s = document.getElementById("msstatus");
+            if (s) s.textContent = m;
+          });
+        } else {
+          console.error("refreshPrices not available — is 01i-price-refresh.js loaded before 15b?");
+        }
+        return;
+      }
       else return;
       save(); render();
     });
