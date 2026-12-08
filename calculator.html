@@ -2867,7 +2867,7 @@ window.MANASTONE_PROB={groups:{1000:{name:"ms_10_common_normal",stats:{WeaponFix
       (after || document.querySelector(".main-tabs")).insertAdjacentElement(after ? "afterend" : "append", b);
       b.onclick = () => window.showTab("MS");
     }
-    if (typeof registerTab === "function") registerTab("MS", "pMS", "tabMS", render);
+    if (typeof registerTab === "function") registerTab({ key: "MS", panel: "pMS", button: "tabMS", onShow: render });
     else console.error("Manastone tab registerTab not found");
     render();
     // self-test: group 4000 MP any-tier should be 13.75% per slot
