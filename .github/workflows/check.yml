@@ -4,17 +4,40 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - name: Check sources
         run: python tools/check_html.py
+
       - name: Rebuild calculator.html
         run: python tools/build_html.py
+
+      - name: Commit rebuilt calculator.html if changed
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add calculator.html
+          if git diff --cached --quiet; then
+            echo "No changes to calculator.html"
+          else
+            git commit -m "chore: rebuild calculator.html [skip ci]"
+            git push
+          fi
+
       - name: Fail if calculator.html was not committed in sync
+        if: github.event_name == 'pull_request'
         run: git diff --exit-code -- calculator.html
