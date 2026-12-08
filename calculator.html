@@ -2836,22 +2836,25 @@ function dom() {
     box = d.querySelector("#msbox");
   }
   const host = box.closest("#pMS") || box;
-  host.addEventListener("change", e => {
-    const c = cfg(); const t = e.target;
-    if (t.id === "msstone") c.group = t.value;
-    else if (t.id === "msslots") c.slots = +t.value;
-    else if (t.dataset.msstat !== undefined) c.targets[+t.dataset.msstat].stat = t.value;
-    else if (t.dataset.mstier !== undefined) c.targets[+t.dataset.mstier].minTier = t.value;
-    else if (t.dataset.mscount !== undefined) c.targets[+t.dataset.mscount].count = +t.value;
-    save(); render();
-  });
-  host.addEventListener("click", e => {
-    const c = cfg(); const t = e.target;
-    if (t.id === "msadd") c.targets.push({ stat: "MPMax", minTier: "Common", count: 1 });
-    else if (t.dataset.msdel !== undefined) c.targets.splice(+t.dataset.msdel, 1);
-    else return;
-    save(); render();
-  });
+  if (!host.dataset.msBound) {
+    host.dataset.msBound = "1";
+    host.addEventListener("change", e => {
+      const c = cfg(); const t = e.target;
+      if (t.id === "msstone") c.group = t.value;
+      else if (t.id === "msslots") c.slots = +t.value;
+      else if (t.dataset.msstat !== undefined) c.targets[+t.dataset.msstat].stat = t.value;
+      else if (t.dataset.mstier !== undefined) c.targets[+t.dataset.mstier].minTier = t.value;
+      else if (t.dataset.mscount !== undefined) c.targets[+t.dataset.mscount].count = +t.value;
+      save(); render();
+    });
+    host.addEventListener("click", e => {
+      const c = cfg(); const t = e.target;
+      if (t.id === "msadd") c.targets.push({ stat: "MPMax", minTier: "Common", count: 1 });
+      else if (t.dataset.msdel !== undefined) c.targets.splice(+t.dataset.msdel, 1);
+      else return;
+      save(); render();
+    });
+  }
   return box;
 }
   function style() {
