@@ -26,6 +26,7 @@
   };
   const name = s => LABEL[s] || s.replace(/([a-z])([A-Z])/g, "$1 $2");
   const DATA = window.MANASTONE_PROB;
+  const ENGRAVE_FEE = 2000;
   const STONE_GROUPS = {
     Soulstones: {
       1000: "Lesser Soulstone",
@@ -109,7 +110,6 @@
   }
   function html() {
     const c = cfg();
-    const gids = Object.keys(DATA.groups).filter(g => STONE_NAMES[g]);
     const opts = Object.keys(STONE_GROUPS).map(cat =>
       `<optgroup label="${cat}">` +
       Object.keys(STONE_GROUPS[cat]).map(g =>
