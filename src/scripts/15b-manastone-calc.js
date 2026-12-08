@@ -124,40 +124,41 @@
     const box = dom(); if (!box) return;
     try { box.innerHTML = html(); } catch (e) { box.innerHTML = `<p class="bad">Manastone tab failed: ${e.message}</p>`; }
   }
-  function dom() {
-    let box = document.getElementById("msbox");
-    if (!box) {
-      const p = document.getElementById("pMS");
-      if (p) {
-        box = p.querySelector("#msBody") || p;
-        box.id = "msbox";
-      }
+function dom() {
+  let box = document.getElementById("msbox");
+  if (!box) {
+    const p = document.getElementById("pMS");
+    if (p) {
+      box = p.querySelector("#msBody") || p;
+      box.id = "msbox";
     }
-    if (!box) {
-      const host = document.getElementById("pChar") || document.body;
-      const d = document.createElement("div"); d.id = "pMS"; d.hidden = true;
-      d.innerHTML = '<section><div id="msbox"></div></section>';
-      host.insertAdjacentElement("afterend", d);
-      box = d.querySelector("#msbox");
-      d.addEventListener("change", e => {
-        const c = cfg(); const t = e.target;
-        if (t.id === "msstone") c.group = t.value;
-        else if (t.id === "msslots") c.slots = +t.value;
-        else if (t.dataset.msstat !== undefined) c.targets[+t.dataset.msstat].stat = t.value;
-        else if (t.dataset.mstier !== undefined) c.targets[+t.dataset.mstier].minTier = t.value;
-        else if (t.dataset.mscount !== undefined) c.targets[+t.dataset.mscount].count = +t.value;
-        save(); render();
-      });
-      d.addEventListener("click", e => {
-        const c = cfg(); const t = e.target;
-        if (t.id === "msadd") c.targets.push({ stat: "MPMax", minTier: "Common", count: 1 });
-        else if (t.dataset.msdel !== undefined) c.targets.splice(+t.dataset.msdel, 1);
-        else return;
-        save(); render();
-      });
-    }
-    return box;
   }
+  if (!box) {
+    const host = document.getElementById("pChar") || document.body;
+    const d = document.createElement("div"); d.id = "pMS"; d.hidden = true;
+    d.innerHTML = '<section><div id="msbox"></div></section>';
+    host.insertAdjacentElement("afterend", d);
+    box = d.querySelector("#msbox");
+  }
+  const host = box.closest("#pMS") || box;
+  host.addEventListener("change", e => {
+    const c = cfg(); const t = e.target;
+    if (t.id === "msstone") c.group = t.value;
+    else if (t.id === "msslots") c.slots = +t.value;
+    else if (t.dataset.msstat !== undefined) c.targets[+t.dataset.msstat].stat = t.value;
+    else if (t.dataset.mstier !== undefined) c.targets[+t.dataset.mstier].minTier = t.value;
+    else if (t.dataset.mscount !== undefined) c.targets[+t.dataset.mscount].count = +t.value;
+    save(); render();
+  });
+  host.addEventListener("click", e => {
+    const c = cfg(); const t = e.target;
+    if (t.id === "msadd") c.targets.push({ stat: "MPMax", minTier: "Common", count: 1 });
+    else if (t.dataset.msdel !== undefined) c.targets.splice(+t.dataset.msdel, 1);
+    else return;
+    save(); render();
+  });
+  return box;
+}
   function style() {
     if (document.getElementById("msstyle")) return;
     const s = document.createElement("style"); s.id = "msstyle";
