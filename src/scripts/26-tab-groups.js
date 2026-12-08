@@ -6,10 +6,11 @@
   if (!bar) { console.error('Tab groups NOT applied: tab bar not found'); window.tabGroupsV1 = 0; return; }
   window.tabGroupsV1 = 1;
   const GROUPS = [
-    { key: 'craft', label: 'Crafting & Market', ids: ['tabP', 'tabC', 'tabM', 'tabO', 'tabK', 'tabD', 'tabQ'] },
-    { key: 'upg', label: 'Upgrades', ids: ['tabU', 'tabS', 'tabL', 'tabA', 'tabG'] }
-  ];
-  const TOP = ['tabH'];
+  { key: 'craft', label: 'Crafting & Market', ids: ['tabP', 'tabC', 'tabM', 'tabO', 'tabK', 'tabD', 'tabQ'] },
+  { key: 'upg', label: 'Upgrades', ids: ['tabU', 'tabS', 'tabL', 'tabA', 'tabG'] },
+  { key: 'char', label: 'Character', ids: ['tabH', 'tabMS'] }
+];
+  const TOP = [];
   const KNOWN = new Set([].concat(TOP, ...GROUPS.map(g => g.ids)));
   const css = document.createElement('style');
   css.textContent = '.tabgrp{position:relative;display:inline-block}.tabgrp>.tab{display:inline-flex;align-items:center;gap:6px}.tabgrp .caret{font-size:11px;opacity:.8}.tabgrp .cur{font-size:12px;color:#aab6c9;font-weight:400}.tabgrp.on>.tab{background:#344155;border-color:#e8c577}.tabmenu{position:absolute;left:0;top:calc(100% + 4px);min-width:230px;z-index:50;background:#1b2431;border:1px solid #52617a;border-radius:10px;padding:6px;box-shadow:0 10px 26px rgba(0,0,0,.45);display:none}.tabgrp.open .tabmenu{display:block}.tabmenu button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:7px;padding:9px 12px;font-size:15px;color:#e5eaf2}.tabmenu button:hover,.tabmenu button:focus-visible{background:#2a3a52;outline:none}.tabmenu button.on{background:#344155;color:#e8c577;font-weight:700}.tabmenu button.on::before{content:"\\2713  "}.main-tabs>.tab.tg-hide,.main-tabs>.tab-divider.tg-hide{display:none!important}';
